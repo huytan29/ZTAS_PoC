@@ -1,0 +1,453 @@
+
+
+===== PAGE 1 =====
+
+ 
+ 
+  
+  
+HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG 
+--------------------------------------- 
+ 
+ 
+NGUYỄN PHAN HUY TÂN 
+ 
+ 
+ĐỀ CƯƠNG 
+ĐỀ ÁN TỐT NGHIỆP THẠC SĨ KỸ THUẬT 
+(Theo định hướng ứng dụng) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+HÀ NỘI – 2026 
+ 
+
+
+===== PAGE 2 =====
+
+ 
+ 
+  
+HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG 
+--------------------------------------- 
+ 
+ 
+NGUYỄN PHAN HUY TÂN 
+ 
+NGHIÊN CỨU MÔ HÌNH KIỂM SOÁT TRUY CẬP 
+THEO KIẾN TRÚC ZERO TRUST CHO MẠNG NỘI 
+BỘ CƠ QUAN NHÀ NƯỚC  
+ 
+  CHUYÊN NGÀNH    :   KHOA HỌC MÁY TÍNH 
+  MÃ SỐ                    :  8.48.01.01 
+ 
+ĐỀ CƯƠNG ĐỀ ÁN TỐT NGHIỆP THẠC SĨ KỸ THUẬT 
+(Theo định hướng ứng dụng) 
+ 
+NGƯỜI HƯỚNG DẪN KHOA HỌC:  
+TS. ĐINH TRƯỜNG DUY 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+HÀ NỘI 2026 
+
+
+===== PAGE 3 =====
+
+ 
+ 
+I. MỞ ĐẦU 
+1. Tính cấp thiết của đề tài 
+ Trong bối cảnh đẩy mạnh chuyển đổi số tại các cơ quan nhà nước, mạng 
+nội bộ không chỉ kết nối người dùng và ứng dụng mà còn phục vụ xử lý hồ sơ, 
+điều hành, trao đổi nghiệp vụ và khai thác các kho dữ liệu dùng chung. Môi 
+trường này thường có nhiều đơn vị trực thuộc, luồng công việc liên phòng ban, 
+người dùng được phân công theo chức vụ và nhiệm vụ, cùng các tài nguyên có 
+mức độ nhạy cảm khác nhau. Bên cạnh nguy cơ tấn công từ bên ngoài, việc lộ 
+lọt do tài khoản bị chiếm dụng, thiết bị đầu cuối không bảo đảm hoặc cấp quyền 
+rộng hơn nhu cầu công việc cũng là rủi ro đáng chú ý. Mô hình bảo mật dựa 
+trên vành đai không còn phù hợp khi một kết nối đã vào mạng nội bộ có thể 
+được tin cậy quá mức. Kiến trúc Zero Trust với nguyên tắc xác thực tường 
+minh, cấp quyền tối thiểu và đánh giá liên tục cho phép kiểm soát từng yêu cầu 
+truy cập theo ngữ cảnh. Vì vậy, nghiên cứu mô hình kiểm soát truy cập theo 
+Zero Trust cần xuất phát từ đặc trưng tổ chức, chủ thể, thiết bị và tài nguyên 
+của cơ quan nhà nước để tạo ra chính sách khả thi, chặt chẽ và có thể kiểm 
+chứng trong môi trường giả lập. 
+2. Tổng quan về vấn đề nghiên cứu 
+ Trong hệ sinh thái an ninh mạng hiện đại, kiểm soát truy cập là cơ chế 
+then chốt để bảo vệ tài nguyên thông tin. Các mô hình thường được nghiên cứu 
+gồm Discretionary Access Control (DAC), Mandatory Access Control (MAC), 
+Role-Based Access Control (RBAC), Attribute-Based Access Control 
+(ABAC), Policy-Based Access Control (PBAC) và Network Access Control 
+(NAC). Mỗi mô hình có ưu điểm, giới hạn riêng; trong môi trường có nhiều 
+thiết bị, dịch vụ và biến động nhiệm vụ, chỉ dựa vào một cơ chế đơn lẻ khó đáp 
+ứng nguyên tắc cấp quyền tối thiểu và xác thực liên tục. 
+
+===== PAGE 4 =====
+
+ 
+ 
+ Nghiên cứu tập trung vào kiến trúc Zero Trust với cơ chế PBAC để xây 
+dựng chính sách truy cập linh hoạt theo ngữ cảnh. Trước khi thiết kế chính sách, 
+đề tài khảo sát các đặc trưng của mạng nội bộ cơ quan nhà nước: cơ cấu tổ chức 
+và phân cấp chủ thể; nhóm vai trò và phạm vi nhiệm vụ; trạng thái tin cậy của 
+thiết bị; loại tài nguyên và mức độ nhạy cảm. Đối với tài liệu thuộc phạm vi bí 
+mật nhà nước, đề tài chỉ nghiên cứu căn cứ pháp lý, cách sử dụng nhãn nhạy 
+cảm trong mô hình và các ràng buộc kiểm soát truy cập; không sử dụng, thu 
+thập hoặc tái tạo tài liệu bí mật nhà nước thật. Câu hỏi nghiên cứu trọng tâm là: 
+làm thế nào để mô hình quyết định truy cập theo Zero Trust ánh xạ các đặc 
+trưng trên vào Role, Device Trust và Resource Sensitivity để đưa ra quyết định 
+cấp quyền đúng, tối thiểu và có thể giải thích được? 
+3. Mục đích nghiên cứu 
+ Nghiên cứu được triển khai theo lộ trình khoa học nhằm đạt được các 
+mục tiêu cụ thể sau: 
+- Hệ thống hóa cơ sở lý thuyết về DAC, MAC, RBAC, ABAC, PBAC, 
+NAC và kiến trúc Zero Trust làm nền tảng cho bài toán kiểm soát truy 
+cập. 
+- Khảo sát đặc trưng hệ thống thông tin và mạng nội bộ cơ quan nhà nước; 
+phân tích cơ cấu tổ chức, nhóm chủ thể/người dùng, nhiệm vụ và nguyên 
+tắc phân cấp phục vụ cấp quyền. 
+- Nghiên cứu nguyên tắc phân loại tài nguyên, tài liệu theo mức độ nhạy 
+cảm; nghiên cứu căn cứ pháp lý hiện hành về bí mật nhà nước để xác 
+định cách dùng các nhãn Mật, Tối mật, Tuyệt mật trong phạm vi mô hình 
+giả lập. 
+- Thiết kế mô hình kiểm soát truy cập theo Zero Trust, ánh xạ đặc trưng tổ 
+chức/người dùng vào Role, trạng thái thiết bị vào Device Trust và phân 
+loại tài nguyên vào Resource Sensitivity. 
+
+===== PAGE 5 =====
+
+ 
+ 
+- Xây dựng Proof of Concept và các kịch bản kiểm thử bằng tài khoản, tài 
+nguyên, tài liệu và nhãn dữ liệu giả lập; đánh giá tính đúng đắn, độ trễ 
+và tính linh hoạt của chính sách. 
+4. Đối tượng và phạm vi nghiên cứu: 
++ Đối tượng nghiên cứu: Mô hình kiểm soát truy cập theo thuộc tính trong 
+kiến trúc Zero Trust cho mạng nội bộ cơ quan nhà nước. Đề tài nghiên 
+cứu các đặc trưng đầu vào của quyết định truy cập gồm: cơ cấu đơn vị, 
+chức vụ, nhiệm vụ và phạm vi được giao của chủ thể; trạng thái tin cậy 
+của thiết bị; loại tài nguyên và mức độ nhạy cảm. Các đặc trưng này được 
+biểu diễn bằng ba nhóm thuộc tính chính: Role, Device Trust và 
+Resource Sensitivity. 
++ Phạm vi nghiên cứu: Đề tài tập trung vào yêu cầu, logic và chính sách 
+của bộ máy ra quyết định cấp quyền. Mô hình giả lập có thể sử dụng các 
+nhóm vai trò minh họa như lãnh đạo, quản lý đơn vị, chuyên viên, quản 
+trị hệ thống, kiểm toán/khách; các vai trò không đại diện cho cơ cấu của 
+một cơ quan cụ thể. Về tài nguyên, mô hình sử dụng tài nguyên công 
+khai, nội bộ và hạn chế/nhạy cảm; việc tham chiếu các độ Mật, Tối mật, 
+Tuyệt mật chỉ nhằm nghiên cứu yêu cầu chính sách theo pháp luật hiện 
+hành, không phải để xác định độ mật của tài liệu thực tế. 
++ Giới hạn dữ liệu và kỹ thuật: Toàn bộ dữ liệu, tên cơ quan, người dùng, 
+thiết bị, tài liệu, nhãn và tình huống kiểm thử đều là dữ liệu giả lập. Đề 
+tài không tiếp cận, lưu trữ, truyền đưa hoặc xử lý bí mật nhà nước thật; 
+không thay thế quy trình xác định độ mật, quản lý văn bản mật hoặc các 
+giải pháp hạ tầng như IDS, IPS, Firewall, SIEM, SDN, VPN và Cloud 
+Security. Các công cụ triển khai chỉ được dùng để minh chứng mô hình 
+kiểm soát truy cập. 
+
+===== PAGE 6 =====
+
+ 
+ 
+5. Phương pháp nghiên cứu: 
+ Để giải quyết bài toán nghiên cứu, đề tài sử dụng kết hợp các phương 
+pháp sau: 
++ Phương pháp nghiên cứu lý thuyết và pháp lý: Thu thập, tổng hợp, phân 
+tích các mô hình kiểm soát truy cập, Zero Trust, tài liệu kỹ thuật và quy 
+định pháp luật hiện hành về bảo vệ bí mật nhà nước. 
++ Phương pháp phân tích yêu cầu: Mô hình hóa đặc trưng mạng nội bộ cơ 
+quan nhà nước, cơ cấu chủ thể, phân cấp vai trò, loại thiết bị và lớp nhạy 
+cảm của tài nguyên để xác định yêu cầu cấp quyền. 
++ Phương pháp thiết kế mô hình: Ánh xạ đặc trưng tổ chức/chủ thể vào 
+Role, trạng thái tuân thủ của thiết bị vào Device Trust và nhãn tài nguyên 
+vào Resource Sensitivity; từ đó xây dựng luồng quyết định và bộ chính 
+sách PBAC. 
++ Phương pháp thực nghiệm: Xây dựng Proof of Concept trong môi trường 
+giả lập với dữ liệu giả lập, thực hiện các kịch bản cho phép/từ chối/đòi 
+hỏi xác thực bổ sung theo tổ hợp thuộc tính. 
++ Phương pháp đánh giá: Đo độ đúng đắn và độ bao phủ của quyết định, 
+độ trễ xử lý, khả năng truy vết và mức độ linh hoạt khi thay đổi chính 
+sách; đối chiếu với kịch bản RBAC cơ bản trong cùng môi trường thử 
+nghiệm. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+===== PAGE 7 =====
+
+ 
+ 
+II. NỘI DUNG ĐỀ TÀI 
+ Dự kiến nội dung của đề án bao gồm 3 chương với cấu trúc như sau: 
+Chương 1: Cơ sở lý thuyết và đặc trưng kiểm soát truy cập trong mạng 
+nội bộ cơ quan nhà nước 
+ Chương này xây dựng cơ sở trực tiếp cho việc thiết kế mô hình ở Chương 
+2. Bên cạnh các mô hình kiểm soát truy cập và kiến trúc Zero Trust, chương 
+làm rõ các đặc trưng của môi trường cơ quan nhà nước, chủ thể, thiết bị và tài 
+nguyên để xác định nguồn gốc và ý nghĩa của các thuộc tính đầu vào cho bộ 
+máy quyết định. 
+1.1. Tổng quan về kiểm soát truy cập mạng:  
+ Giới thiệu các mô hình DAC, MAC, RBAC, ABAC, PBAC và NAC; so 
+sánh khái quát khả năng áp dụng. 
+1.2. Kiến trúc Zero Trust:  
+ Trình bày các nguyên tắc và thành phần cơ bản của kiến trúc Zero Trust. 
+1.3. Đặc trưng hệ thống thông tin và mạng nội bộ cơ quan nhà nước:  
+ Khảo sát các đặc trưng tổ chức, người dùng, tài nguyên và yêu cầu phân 
+quyền trong mạng nội bộ cơ quan nhà nước. 
+1.4. Phân loại tài nguyên và tài liệu theo mức độ nhạy cảm:  
+ Nghiên cứu cách phân loại tài nguyên theo mức độ nhạy cảm và căn cứ 
+pháp lý liên quan trong phạm vi mô hình giả lập. 
+1.5. Ánh xạ đặc trưng vào mô hình:  
+ Xác định cơ sở ánh xạ các đặc trưng trên vào Role, Device Trust và 
+Resource Sensitivity để thiết kế mô hình. 
+Chương 2: Thiết kế mô hình kiểm soát truy cập 
+ Trên cơ sở Chương 1, chương này thiết kế mô hình kiểm soát truy cập 
+theo Zero Trust, xác định các thuộc tính và nguyên tắc chính sách cần thiết. 
+
+===== PAGE 8 =====
+
+ 
+ 
++ Yêu cầu: Xác định các yêu cầu về xác thực, phân quyền, quản lý thuộc 
+tính và truy vết. 
++ Thuộc tính và luồng quyết định: Thiết kế cách thu thập, đánh giá và kết 
+hợp Role, Device Trust và Resource Sensitivity. 
++ Mô hình quyết định: Mô tả cơ chế đưa ra quyết định truy cập theo ngữ 
+cảnh và nguyên tắc cấp quyền tối thiểu. 
++ Chính sách: Xây dựng định hướng kiểm soát truy cập phù hợp với vai 
+trò, mức độ tin cậy của thiết bị và độ nhạy cảm của tài nguyên. 
++ Kiến trúc triển khai: Đề xuất các thành phần phục vụ xác thực, ra quyết 
+định và thực thi chính sách trong môi trường giả lập. 
++ Kết luận chương 2 
+Chương 3: Xây dựng, thử nghiệm và đánh giá mô hình 
+ Chương này xây dựng môi trường giả lập, tổ chức thử nghiệm và đánh 
+giá mô hình. Toàn bộ dữ liệu, tài khoản, thiết bị và tài nguyên sử dụng trong 
+thực nghiệm đều là giả lập. 
++ Môi trường thử nghiệm: Xây dựng môi trường giả lập đại diện cho mạng 
+nội bộ cơ quan nhà nước và các thành phần phục vụ kiểm chứng mô hình. 
++ Kiểm thử: Thực hiện các tình huống truy cập đại diện để kiểm chứng khả 
+năng áp dụng chính sách của mô hình. 
++ Đánh giá: Đánh giá tính phù hợp, thời gian phản hồi, tính linh hoạt và 
+khả năng truy vết của mô hình; đối chiếu khái quát với cơ chế RBAC cơ 
+bản. 
++ Kết luận chương 3 
+ 
+ 
+ 
+
+===== PAGE 9 =====
+
+ 
+ 
+III. DANH MỤC CÁC TÀI LIỆU THAM KHẢO 
+❖ Tài liệu Tiếng Việt 
+[1]. Học viện Công nghệ Bưu chính Viễn thông, Giáo trình An toàn và bảo mật 
+thông tin, Hà Nội. 
+[2]. “Cuộc hành trình của Zero Trust,” Tạp chí An toàn thông tin, 2024. 
+[3]. “Khám phá mô hình bảo mật Zero Trust,” Tạp chí An toàn thông tin, 2024. 
+[4]. “Sự phát triển của kiến trúc Zero Trust,” Tạp chí An toàn thông tin, số 1 
+(077), 2024. 
+[5]. “Các xu hướng phát triển sản phẩm an toàn thông tin mạng nổi bật,” Tạp 
+chí Thông tin và Truyền thông, số 4, 2024. 
+❖ Tài liệu Tiếng Anh 
+[1]. Q. Shen and Y. Shen, “Endpoint Security Reinforcement via Integrated 
+Zero-Trust Systems: A Collaborative Approach,” Computers & Security, vol. 
+136, art. 103537, 2024. doi: 10.1016/j.cose.2023.103537. 
+[2]. M. A. Azad, S. Abdullah, J. Arshad, H. Lallie, and Y. H. Ahmed, “Verify 
+and Trust: A Multidimensional Survey of Zero-Trust Security in the Age of 
+IoT,” Internet of Things, vol. 27, art. 101227, 2024. doi: 
+10.1016/j.iot.2024.101227. 
+[3]. P. SumanPrakash, K. Seshadri Ramana, R. D. CosmePecho et al., 
+“Learning-Driven Continuous Diagnostics and Mitigation Program for Secure 
+Edge Management through Zero-Trust Architecture,” Computer 
+Communications, vol. 220, pp. 94-107, 2024. doi: 
+10.1016/j.comcom.2024.04.007. 
+[4]. H. Zhang, Z. Zhang, and L. Chen, “Toward Zero Trust in 5G Industrial 
+Internet Collaboration Systems,” Digital Communications and Networks, vol. 
+11, no. 2, pp. 547-555, 2025. doi: 10.1016/j.dcan.2024.03.011. 
+[5]. Y. Mao, W. Fu, Y. Zhao, Z. Yuan, Z. Sun, and Y. Zhao, “A Zero-Trust 
+Access Control Model Based on Attribute and Dynamic Trust Evaluation for 
+
+===== PAGE 10 =====
+
+ 
+ 
+Cloud Environments,” Symmetry, vol. 17, no. 12, art. 2059, 2025. doi: 
+10.3390/sym17122059. 
+[6]. R. Mukta, S. Pal, K. Chowdhury, M. Hitchens, H.-Y. Paik, and S. S. 
+Kanhere, “Zero Trust-Driven Access Control Delegation Using Blockchain,” 
+Blockchain: Research and Applications, vol. 7, no. 1, art. 100319, 2026. doi: 
+10.1016/j.bcra.2025.100319. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+===== PAGE 11 =====
+
+ 
+ 
+IV. DỰ KIẾN KẾ HOẠCH THỰC HIỆN 
+ 
+TT Nội dung Thời gian 
+1 Lựa chọn đề tài, xây dựng đề cương Từ 06/2026 – 19/08/2026 
+2 Hoàn thiện và nộp đề cương 20/08/2026 
+3 Nghiên cứu cơ sở lý thuyết về kiểm soát 
+truy cập, Zero Trust; khảo sát đặc trưng 
+mạng nội bộ cơ quan nhà nước, cơ cấu chủ 
+thể và phân loại tài nguyên theo mức độ 
+nhạy cảm 
+Từ tháng 08/2026 - tháng 
+09/2026 
+4 Nghiên cứu căn cứ pháp lý hiện hành về 
+bảo vệ bí mật nhà nước; xác định bộ 
+nhãn và dữ liệu giả lập phục vụ mô hình 
+Từ tháng 09/2026 
+5 Thiết kế mô hình và chính sách theo Role, 
+Device Trust, Resource Sensitivity; xây 
+dựng ma trận quyền và kịch bản truy cập 
+Từ tháng 09/2026 - tháng 
+10/2026 
+6 Khảo sát và lựa chọn công cụ minh 
+chứng (Keycloak, Open Policy Agent, 
+Nginx, Docker) 
+Từ tháng 10/2026 
+7 Xây dựng môi trường mô phỏng và 
+Proof of Concept với tài khoản, thiết bị, 
+tài nguyên, tài liệu và dữ liệu giả lập 
+Từ tháng 10/2026 - tháng 
+11/2026 
+
+===== PAGE 12 =====
+
+ 
+ 
+ Kiểm thử kịch bản và đánh giá mô hình; 
+viết Chương 1 
+Từ tháng 09/2026 - tháng 
+10/2026 
+ Viết Chương 2 Từ tháng 10/2026 - tháng 
+11/2026 
+ Viết Chương 3 Từ tháng 11/2026 - tháng 
+12/2026 
+8 Nộp đề án và chuẩn bị bảo vệ Từ tháng 12/2026 – tháng 
+1/2027 
+ 
+ 
+ 
+Ý KIẾN CỦA GIÁO VIÊN HƯỚNG DẪN  NGƯỜI LẬP ĐỀ CƯƠNG 
+ 
+ 
+ 
+ 
+ 
+ 
+               TS. Đinh Trường Duy    Nguyễn Phan Huy Tân 
+ 
+ 
+DUYỆT CỦA TRƯỞNG TIỂU BAN ĐÁNH GIÁ ĐỀ CƯƠNG 
+(Ký ghi rõ họ tên) 
+  
+
+===== PAGE 13 =====
+
+ 
+ 
+CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM 
+Độc lập - Tự do - Hạnh phúc 
+BÁO CÁO GIẢI TRÌNH CHỈNH SỬA ĐỀ CƯƠNG ĐỀ ÁN TỐT NGHIỆP 
+ Kính gửi:   - PGS.TSKH Đặng Hoàng Hải - Chủ tịch Hội đồng CNTT7 
+   - TS. Đinh Trường Duy - Giảng viên hướng dẫn khoa học 
+                   - Khoa Đào tạo Sau đại học 
+Tên học viên: Nguyễn Phan Huy Tân 
+Lớp cao học: M25CQKH01-B 
+Chuyên ngành: Khoa học máy tính 
+Tên đề tài luận văn: NGHIÊN CỨU MÔ HÌNH KIỂM SOÁT TRUY CẬP THEO 
+KIẾN TRÚC ZERO TRUST CHO MẠNG NỘI BỘ CƠ QUAN NHÀ NƯỚC 
+Người hướng dẫn khoa học: TS. Đinh Trường Duy 
+Trên cơ sở rà soát đề cương và tiếp thu các góp ý của các thành viên trong Tiểu ban 
+và trao đỏi với Thầy/Cô hướng dẫn khoa học, học viên xin báo cáo, giải trình các nội 
+dung đã chỉnh sửa như sau: 
+TT Nội dung góp ý / rà soát Giải trình, sửa chữa của học viên 
+1 
+Giữ nguyên nội dung chuyên môn 
+của đề cương  
+Học viên giữ nguyên nội dung chuyên 
+môn, cấu trúc và kế hoạch thực hiện của 
+đề cương; chỉ rà soát và thay thế danh 
+mục tài liệu tham khảo. 
+2 
+Thay thế tài liệu tiếng Việt không 
+mang tính học thuật. 
+Học viện đã loại bỏ các văn bản pháp 
+luật và báo cáo quản lý; bổ sung 05 tài 
+liệu tiếng Việt từ giáo trình và tạp chí 
+chuyên ngành về an toàn thông tin, Zero 
+Trust và kiểm soát truy cập. 
+
+===== PAGE 14 =====
+
+ 
+ 
+3 
+Cập nhật tài liệu tiếng Anh bằng 
+nguồn học thuật mới. 
+Học viên đã bổ sung 06 bài báo tiếng 
+Anh đã phản biện, xuất bản giai đoạn 
+2024-2026, về kiến trúc Zero Trust, xác 
+thực, đánh giá độ tin cậy và kiểm soát 
+truy cập động. 
+4 
+Rà soát báo cáo giải trình để thống 
+nhất với đề cương. 
+Học viên đã điều chỉnh báo cáo giải 
+trình để phản ánh đúng việc thay thế 
+danh mục tài liệu tham khảo bằng các 
+nguồn học thuật; các phần khác của đề 
+cương được giữ nguyên. 
+ 
+Hà Nội, ngày 25 tháng 09 năm 2026 
+Người hướng dẫn khoa học 
+ 
+TS. Đinh Trường Duy 
+Học viên 
+ 
+Nguyễn Phan Huy Tân 
+ 
+ 
