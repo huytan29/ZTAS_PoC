@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="/assets/common.css">
   <link rel="stylesheet" href="/assets/accounts.css">
   <script defer src="/assets/common.js"></script>
-  <script defer src="/assets/accounts.js?v=20261119-3"></script>
+  <script defer src="/assets/accounts.js?v=20261201-1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -39,6 +39,26 @@
     </section>
 
     <section class="panel accounts-panel">
+      <header class="section-heading accounts-panel__heading"><div><h2>Quản lý đơn vị</h2><p>Thêm đơn vị, chuyển tài khoản và theo dõi thiết bị thuộc đơn vị.</p></div></header>
+      <div style="padding: 20px; display: grid; gap: 16px">
+        <form id="organization-create-form" style="display:flex; gap:10px; flex-wrap:wrap; align-items:end">
+          <label class="form-field">Mã đơn vị<input name="id" placeholder="unit-c" pattern="[a-z0-9]+(?:[a-z0-9-]*[a-z0-9])?" maxlength="48" required></label>
+          <label class="form-field">Tên đơn vị<input name="name" placeholder="Đơn vị C" maxlength="80" required></label>
+          <button class="button button--primary" type="submit">+ Thêm đơn vị</button>
+        </form>
+        <form id="organization-assign-form" style="display:flex; gap:10px; flex-wrap:wrap; align-items:end">
+          <label class="form-field">Đối tượng<select name="type"><option value="user">Tài khoản</option><option value="device">Thiết bị</option></select></label>
+          <label class="form-field">Chọn đối tượng<select name="id" required></select></label>
+          <label class="form-field">Đơn vị<select name="organization_unit" required></select></label>
+          <button class="button button--secondary" type="submit">Gán đơn vị</button>
+        </form>
+        <p class="form-message" id="organization-message"></p>
+        <div id="organization-list"></div>
+        <small>Đơn vị của thiết bị dùng để quản lý; việc gán không cấp quyền đọc hoặc thay thế liên kết tài khoản–thiết bị. Phân vùng tài liệu hiện vẫn theo cấu hình policy.</small>
+      </div>
+    </section>
+
+    <section class="panel accounts-panel">
       <header class="section-heading accounts-panel__heading">
         <div><h2>Danh sách tài khoản</h2><p>Role định nghĩa quyền; liên kết thiết bị giới hạn nơi tài khoản được phép sử dụng.</p></div>
         <div class="section-heading__actions"><span class="account-count-pill" id="account-count">0 tài khoản</span><button class="button button--primary" id="add-user-button" type="button">+ Tạo tài khoản</button></div>
@@ -52,7 +72,7 @@
       <header class="modal__header"><div><h2>Tạo tài khoản truy cập</h2><p>Mật khẩu khởi tạo là <strong>ptit@123</strong>. Hệ thống sẽ sinh Account Key riêng để máy mới gửi yêu cầu kết nối.</p></div><button class="icon-button" type="button" data-close-dialog="create-user-dialog">×</button></header>
       <label class="form-field">Tên đăng nhập<input name="username" placeholder="nguyen.van.a" pattern="[a-z0-9][a-z0-9._-]{2,31}" autocomplete="off" required><small>3–32 ký tự: chữ thường, số, dấu chấm, gạch ngang hoặc gạch dưới.</small></label>
       <label class="form-field">Vai trò<select name="role" required><option value="employee">Chuyên viên</option><option value="manager">Quản lý</option><option value="engineer">Kỹ sư</option><option value="business_admin">Lãnh đạo được ủy quyền</option><option value="guest">Khách tạm thời</option><option value="admin">Quản trị kỹ thuật</option></select></label>
-      <label class="form-field">Đơn vị<select name="organization_unit" required><option value="unit-a">Đơn vị A</option><option value="unit-b">Đơn vị B</option><option value="it-ops">Khối kỹ thuật</option></select><small>Đơn vị phải trùng với phạm vi nghiệp vụ của tài nguyên.</small></label>
+      <label class="form-field">Đơn vị<select name="organization_unit" required></select><small>Đơn vị phải trùng với phạm vi nghiệp vụ của tài nguyên.</small></label>
       <label class="form-field">Phạm vi tài liệu được giao<select name="document_scope"><option value="auto">Tự động theo vai trò và đơn vị</option><option value="public">Chỉ tài liệu công khai</option><option value="internal">Đến tài liệu nội bộ</option><option value="sensitive">Đến tài liệu mật / nhạy cảm</option><option value="secret">Đến tài liệu bí mật</option><option value="restricted">Đến tài liệu hạn chế đặc biệt</option></select><small>Phạm vi này chỉ có thể thu hẹp quyền; không thể vượt quá quyền của vai trò.</small></label>
       <label class="form-field">Nội dung công việc được giao (tùy chọn)<input name="task_description" maxlength="240" placeholder="Ví dụ: Quản lý văn bản theo quyền"><small>Viết tiếng Việt tự nhiên để mô tả công việc. Nội dung này dùng để quản lý, không phải mã kỹ thuật.</small></label>
       <p class="form-message" id="create-user-message"></p>

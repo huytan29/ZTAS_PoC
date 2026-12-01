@@ -807,6 +807,69 @@ UserProvisioningResult AuthService::create_user(
     }
 }
 
+nlohmann::json AuthService::list_organizations() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    std::ifstream file(users_file_);
+    json data = json::parse(file);
+    json units = data.value("organization_units", json::array({
+        {{"id", "unit-a"}, {"name", "Đơn vị A"}},
+        {{"id", "unit-b"}, {"name", "Đơn vị B"}},
+        {{"id", "it-ops"}, {"name", "Khối kỹ thuật"}}
+    }));
+    return {{"units", units}, {"device_units", data.value("organization_devices", json::object())}};
+}
+
+nlohmann::json AuthService::create_organization(const std::string& id, const std::string& name) const {
+    if (!valid_attribute_id(id) || id == "shared" || name.empty() || !valid_task_description(name))
+        return {{"error", "INVALID_UNIT"}, {"message", "Mã đơn vị không hợp lệ hoặc tên đơn vị để trống"}};
+    std::lock_guard<std::mutex> lock(mutex_);
+    std::ifstream file(users_file_); json data = json::parse(file); file.close();
+    if (!data.contains("organization_units")) data["organization_units"] = json::array({
+        {{"id", "unit-a"}, {"name", "Đơn vị A"}}, {{"id", "unit-b"}, {"name", "Đơn vị B"}}, {{"id", "it-ops"}, {"name", "Khối kỹ thuật"}}
+    });
+    for (const auto& unit : data["organization_units"]) if (unit.value("id", "") == id)
+        return {{"error", "UNIT_EXISTS"}, {"message", "Mã đơn vị đã tồn tại"}};
+    data["organization_units"].push_back({{"id", id}, {"name", name}});
+    write_users_data(users_file_, data);
+    return {{"message", "Đã thêm đơn vị"}};
+}
+
+nlohmann::json AuthService::assign_organization(const std::string& type, const std::string& id, const std::string& unit) const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    std::ifstream file(users_file_); json data = json::parse(file); file.close();
+    const json units = data.value("organization_units", json::array({
+        {{"id", "unit-a"}}, {{"id", "unit-b"}}, {{"id", "it-ops"}}
+    }));
+    bool exists = false;
+    for (const auto& item : units) if (item.value("id", "") == unit) exists = true;
+    if (!exists) return {{"error", "UNIT_NOT_FOUND"}, {"message", "Không tìm thấy đơn vị"}};
+    if (type == "user") {
+        for (auto& user : data["users"]) {
+            if (user.value("username", "") != id) continue;
+            const auto old_unit = user.value("organization_unit", "unit-a");
+            const auto old_suffix = unit_suffix(old_unit);
+            const auto new_suffix = unit_suffix(unit);
+            auto tasks = effective_tasks_for_user(user);
+            for (auto& task : tasks) for (const auto& prefix : {"internal-", "sensitive-", "secret-", "restricted-"})
+                if (task == std::string(prefix) + old_suffix) { task = std::string(prefix) + new_suffix; break; }
+            if (!tasks_allowed_for_role(user.value("role", "guest"), unit, tasks))
+                return {{"error", "TASK_SCOPE_INVALID"}, {"message", "Không thể chuyển phạm vi quyền hiện tại"}};
+            user["organization_unit"] = unit; user["assigned_tasks"] = tasks;
+            user["credential_version"] = user.value("credential_version", 0LL) + 1;
+            write_users_data(users_file_, data);
+            return {{"message", "Đã chuyển đơn vị; tài khoản cần đăng nhập lại"}};
+        }
+        return {{"error", "USER_NOT_FOUND"}, {"message", "Không tìm thấy tài khoản"}};
+    }
+    if (type == "device") {
+        if (!data.contains("organization_devices")) data["organization_devices"] = json::object();
+        data["organization_devices"][id] = unit;
+        write_users_data(users_file_, data);
+        return {{"message", "Đã gán đơn vị cho thiết bị"}};
+    }
+    return {{"error", "INVALID_TYPE"}, {"message", "Loại đối tượng không hợp lệ"}};
+}
+
 UserPermissionUpdateResult AuthService::update_document_permissions(
     const std::string& username,
     const std::vector<std::string>& assigned_tasks,

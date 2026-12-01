@@ -1,4 +1,4 @@
-const CACHE_NAME = "ztas-console-shell-v40";
+const CACHE_NAME = "ztas-console-shell-v41";
 const STATIC_ASSETS = [
   "/assets/common.css",
   "/assets/common.js",

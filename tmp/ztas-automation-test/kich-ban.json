@@ -1,0 +1,10 @@
+{
+  "opa_url": "http://127.0.0.1:8181",
+  "cases": [
+    {"id":"TC-01", "enabled":true, "description":"Chuyên viên A, đúng nhiệm vụ, thiết bị tin cậy, đọc tài liệu nội bộ A", "subject":{"username":"specialist-a","role":"employee","unit":"unit-a","task":"internal-a","auth_level":1}, "device":"admin-console", "location":"secure-zone", "resource":"internal_document", "effect":"PERMIT", "reasons":["ACCESS_GRANTED"], "rule_id":"ZTAS-4001"},
+    {"id":"TC-02", "enabled":true, "description":"Chuyên viên B truy cập tài liệu nội bộ A ngoài đơn vị", "subject":{"username":"specialist-b","role":"employee","unit":"unit-b","task":"internal-a","auth_level":1}, "device":"admin-console", "location":"secure-zone", "resource":"internal_document", "effect":"DENY", "reasons":["ORGANIZATION_UNIT_NOT_ALLOWED"], "rule_id":"ZTAS-2007"},
+    {"id":"TC-03", "enabled":true, "description":"Chuyên viên A truy cập từ thiết bị chưa đăng ký", "subject":{"username":"specialist-a","role":"employee","unit":"unit-a","task":"internal-a","auth_level":1}, "device":"ztas-test-unregistered-device", "location":"external-network", "resource":"internal_document", "effect":"DENY", "reasons":["DEVICE_NOT_REGISTERED"], "rule_id":"ZTAS-1001"},
+    {"id":"TC-04", "enabled":true, "description":"Quản lý A đã xác thực bổ sung, đọc tài liệu nhạy cảm A", "subject":{"username":"manager-a","role":"manager","unit":"unit-a","task":"sensitive-a","auth_level":2}, "device":"admin-console", "location":"secure-zone", "resource":"confidential_document", "effect":"PERMIT", "reasons":["ACCESS_GRANTED"], "rule_id":"ZTAS-4001"},
+    {"id":"TC-05", "enabled":true, "description":"Quản trị kỹ thuật truy cập tài liệu hạn chế đặc biệt", "subject":{"username":"system-admin","role":"admin","unit":"unit-a","task":"*","auth_level":5}, "device":"admin-console", "location":"secure-zone", "resource":"restricted_document", "effect":"DENY", "reasons":["ROLE_LEVEL_INSUFFICIENT"], "rule_id":"ZTAS-2005"}
+  ]
+}

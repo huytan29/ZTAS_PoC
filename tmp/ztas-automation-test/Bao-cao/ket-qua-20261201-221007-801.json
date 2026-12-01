@@ -1,0 +1,75 @@
+{
+  "created_at": "2026-12-01T22:10:07.9477454+07:00",
+  "opa_url": "http://127.0.0.1:1",
+  "scope": "Kiểm thử chính sách OPA bằng dữ liệu mô phỏng; không xác thực thiết bị, đăng nhập, MFA, HTTPS hay giao diện đầu cuối.",
+  "passed": 0,
+  "failed": 0,
+  "errors": 5,
+  "results": [
+    {
+      "id": "TC-01",
+      "description": "Chuyên viên A, đúng nhiệm vụ, thiết bị tin cậy, đọc tài liệu nội bộ A",
+      "expected_effect": "PERMIT",
+      "expected_reasons": [
+        "ACCESS_GRANTED"
+      ],
+      "status": "ERROR",
+      "actual_effect": "",
+      "reason_code": "",
+      "rule_id": "",
+      "error": "An attempt was made to access a socket in a way forbidden by its access permissions. (127.0.0.1:1)"
+    },
+    {
+      "id": "TC-02",
+      "description": "Chuyên viên B truy cập tài liệu nội bộ A ngoài đơn vị",
+      "expected_effect": "DENY",
+      "expected_reasons": [
+        "ORGANIZATION_UNIT_NOT_ALLOWED"
+      ],
+      "status": "ERROR",
+      "actual_effect": "",
+      "reason_code": "",
+      "rule_id": "",
+      "error": "An attempt was made to access a socket in a way forbidden by its access permissions. (127.0.0.1:1)"
+    },
+    {
+      "id": "TC-03",
+      "description": "Chuyên viên A truy cập từ thiết bị chưa đăng ký",
+      "expected_effect": "DENY",
+      "expected_reasons": [
+        "DEVICE_NOT_REGISTERED"
+      ],
+      "status": "ERROR",
+      "actual_effect": "",
+      "reason_code": "",
+      "rule_id": "",
+      "error": "An attempt was made to access a socket in a way forbidden by its access permissions. (127.0.0.1:1)"
+    },
+    {
+      "id": "TC-04",
+      "description": "Quản lý A đã xác thực bổ sung, đọc tài liệu nhạy cảm A",
+      "expected_effect": "PERMIT",
+      "expected_reasons": [
+        "ACCESS_GRANTED"
+      ],
+      "status": "ERROR",
+      "actual_effect": "",
+      "reason_code": "",
+      "rule_id": "",
+      "error": "An attempt was made to access a socket in a way forbidden by its access permissions. (127.0.0.1:1)"
+    },
+    {
+      "id": "TC-05",
+      "description": "Quản trị kỹ thuật truy cập tài liệu hạn chế đặc biệt",
+      "expected_effect": "DENY",
+      "expected_reasons": [
+        "ROLE_LEVEL_INSUFFICIENT"
+      ],
+      "status": "ERROR",
+      "actual_effect": "",
+      "reason_code": "",
+      "rule_id": "",
+      "error": "An attempt was made to access a socket in a way forbidden by its access permissions. (127.0.0.1:1)"
+    }
+  ]
+}

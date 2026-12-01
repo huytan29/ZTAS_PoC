@@ -8,6 +8,8 @@ let issuedAccountKey = "";
 let userForDocumentPermissions = null;
 let userForPasswordReset = "";
 let userForOwnPasswordChange = "";
+let organizations = [];
+let deviceUnits = {};
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, character => ({
@@ -36,7 +38,7 @@ function rolePermissionShort(role) {
 }
 
 function organizationLabel(organizationUnit) {
-  return ({ "unit-a": "Đơn vị A", "unit-b": "Đơn vị B", "it-ops": "Khối kỹ thuật" })[organizationUnit] ?? organizationUnit;
+  return organizations.find(unit => unit.id === organizationUnit)?.name ?? organizationUnit;
 }
 
 function taskScopeLabel(tasks) {
@@ -136,6 +138,7 @@ async function refreshUsers() {
     const data = await parseResponse(response);
     managedUsers = data.users ?? [];
     renderUsers(managedUsers);
+    if (organizations.length) renderOrganizations();
     setConnection(true);
     document.querySelector("#last-updated").textContent = `Cập nhật ${new Date().toLocaleTimeString("vi-VN")}`;
   } catch (error) {
@@ -279,6 +282,47 @@ async function loadRegisteredDevices() {
   registeredDevices = data.devices ?? [];
 }
 
+function renderOrganizations() {
+  const form = document.querySelector("#organization-assign-form");
+  const options = organizations.map(unit => `<option value="${escapeHtml(unit.id)}">${escapeHtml(unit.name)} (${escapeHtml(unit.id)})</option>`).join("");
+  form.elements.organization_unit.innerHTML = options;
+  document.querySelector('#create-user-form [name="organization_unit"]').innerHTML = options;
+  const isUser = form.elements.type.value === "user";
+  const entries = isUser ? managedUsers.map(user => ({ id: user.username, unit: user.organization_unit })) : registeredDevices.map(device => ({ id: device.id, unit: deviceUnits[device.id] }));
+  form.elements.id.innerHTML = '<option value="">Chọn đối tượng</option>' + entries.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.id)} · ${escapeHtml(item.unit ? organizationLabel(item.unit) : "Chưa gán đơn vị")}</option>`).join("");
+  document.querySelector("#organization-list").innerHTML = organizations.map(unit => {
+    const users = managedUsers.filter(user => user.organization_unit === unit.id).map(user => user.username);
+    const devices = registeredDevices.filter(device => deviceUnits[device.id] === unit.id).map(device => device.id);
+    return `<div class="permission-box"><strong>${escapeHtml(unit.name)} (${escapeHtml(unit.id)})</strong><span>Tài khoản: ${escapeHtml(users.join(", ") || "Chưa có")} · Thiết bị: ${escapeHtml(devices.join(", ") || "Chưa có")}</span></div>`;
+  }).join("");
+}
+
+async function refreshOrganizations() {
+  const data = await parseResponse(await fetch("/api/organizations", {cache: "no-store", headers: apiHeaders()}));
+  organizations = data.units ?? [];
+  deviceUnits = data.device_units ?? {};
+  await Promise.all([refreshUsers(), loadRegisteredDevices()]);
+  renderOrganizations();
+}
+
+document.querySelector('#organization-assign-form [name="type"]').addEventListener("change", renderOrganizations);
+document.querySelector("#organization-create-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget; const message = document.querySelector("#organization-message");
+  try {
+    const result = await parseResponse(await fetch("/api/organizations", {method: "POST", headers: apiHeaders(true), body: JSON.stringify({id: form.elements.id.value.trim(), name: form.elements.name.value.trim()})}));
+    form.reset(); await refreshOrganizations(); message.textContent = result.message;
+  } catch (error) { message.textContent = error.message; }
+});
+document.querySelector("#organization-assign-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget; const message = document.querySelector("#organization-message");
+  try {
+    const result = await parseResponse(await fetch("/api/organization-assignments", {method: "PUT", headers: apiHeaders(true), body: JSON.stringify({type: form.elements.type.value, id: form.elements.id.value, organization_unit: form.elements.organization_unit.value})}));
+    await refreshOrganizations(); message.textContent = result.message;
+  } catch (error) { message.textContent = error.message; }
+});
+
 function renderAssignmentDialog() {
   if (!accountToAssign) return;
   const devices = accountToAssign.allowed_device_ids ?? [];
@@ -419,5 +463,5 @@ document.querySelector("#logout-button").addEventListener("click", async () => {
     const me = await parseResponse(response);
     currentUser = me.username ?? "";
   } catch { currentUser = ""; }
-  refreshUsers();
+  try { await refreshOrganizations(); } catch (error) { document.querySelector("#organization-message").textContent = error.message; }
 })();

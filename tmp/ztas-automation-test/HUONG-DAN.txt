@@ -1,0 +1,12 @@
+1. Trên máy chủ Windows, khởi động Docker Desktop và ZTAS/OPA như thông thường.
+2. Nhấp đúp CHAY-KIEM-THU.cmd.
+3. Xem báo cáo HTML và JSON trong thư mục Bao-cao.
+
+Công cụ gửi các yêu cầu mô phỏng trực tiếp tới OPA tại 127.0.0.1:8181, không tạo tài khoản hoặc thiết bị. Báo cáo chỉ kiểm chứng quyết định chính sách, không kiểm chứng đăng nhập, Device Key, HTTPS, giao diện hay quy trình MFA thực tế.
+Các ca 1, 2, 4, 5 sử dụng thiết bị admin-console đã đăng ký, vùng secure-zone và chính sách tài liệu đơn vị A. Nếu cấu hình khác, kết quả có thể không đạt; đọc lý do trong báo cáo. Ca 3 giả lập thiết bị không có trong OPA.
+Nếu hiện ERROR, kiểm tra OPA và Docker; ERROR không được tính là DENY.
+
+CHỈNH SỬA KỊCH BẢN: mở kich-ban.json bằng VS Code hoặc Notepad, lưu UTF-8.
+Trong mỗi ca: enabled bật/tắt, subject mô phỏng tài khoản, device và location là ID trong OPA, resource là ID tài liệu; effect, reasons và rule_id là kết quả mong đợi. Để rule_id rỗng nếu không cần kiểm tra mã rule.
+Có thể sao chép một ca để tạo ca mới, đổi id và nội dung, lưu đúng cú pháp JSON. Chỉnh file này chỉ đổi bài test, không sửa chính sách thật của hệ thống. Chính sách thật nằm trong policies/authz.rego và các tệp cấu hình của dự án.
+Mã chạy công cụ nằm ở kiem-thu.ps1. Tất cả giá trị xác thực thiết bị/IP trong đầu vào được giả lập; không dùng để kết luận xác thực thật đã hoạt động.

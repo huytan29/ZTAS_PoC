@@ -1839,6 +1839,43 @@ int main() {
         });
     });
 
+    server.Get("/api/organizations", [&auth_service](const httplib::Request& request, httplib::Response& response) {
+        if (!authenticate_admin_request(request, auth_service, response).has_value()) return;
+        try { send_json(response, 200, auth_service.list_organizations()); }
+        catch (const std::exception&) { send_json(response, 500, {{"error", "ORGANIZATION_STORE_ERROR"}}); }
+    });
+    server.Post("/api/organizations", [&auth_service, &audit_logger](const httplib::Request& request, httplib::Response& response) {
+        const auto admin = authenticate_admin_request(request, auth_service, response);
+        if (!admin.has_value()) return;
+        try {
+            const auto body = json::parse(request.body);
+            const auto id = body.value("id", "");
+            const auto result = auth_service.create_organization(id, body.value("name", ""));
+            if (!result.contains("error")) audit_logger.write({{"event_type", "ORGANIZATION_CREATED"}, {"actor", admin->username}, {"organization_unit", id}, {"severity", "info"}});
+            send_json(response, result.contains("error") ? 400 : 201, result);
+        } catch (const json::exception&) { send_json(response, 400, {{"error", "INVALID_JSON"}}); }
+        catch (const std::exception&) { send_json(response, 500, {{"error", "ORGANIZATION_STORE_ERROR"}}); }
+    });
+    server.Put("/api/organization-assignments", [&auth_service, &audit_logger, &devices_policy_file](const httplib::Request& request, httplib::Response& response) {
+        const auto admin = authenticate_admin_request(request, auth_service, response);
+        if (!admin.has_value()) return;
+        try {
+            const auto body = json::parse(request.body);
+            const auto type = body.value("type", ""); const auto id = body.value("id", "");
+            const auto unit = body.value("organization_unit", "");
+            if (type == "device") {
+                const auto policy = read_json_file(devices_policy_file);
+                if (!policy || !policy->contains("devices") || !(*policy)["devices"].contains(id) || !(*policy)["devices"][id].value("registered", false)) {
+                    send_json(response, 400, {{"error", "DEVICE_NOT_FOUND"}, {"message", "Thiết bị chưa được đăng ký"}}); return;
+                }
+            }
+            const auto result = auth_service.assign_organization(type, id, unit);
+            if (!result.contains("error")) audit_logger.write({{"event_type", "ORGANIZATION_ASSIGNMENT_UPDATED"}, {"actor", admin->username}, {"target_type", type}, {"target_id", id}, {"organization_unit", unit}, {"severity", "info"}});
+            send_json(response, result.contains("error") ? 400 : 200, result);
+        } catch (const json::exception&) { send_json(response, 400, {{"error", "INVALID_JSON"}}); }
+        catch (const std::exception&) { send_json(response, 500, {{"error", "ORGANIZATION_STORE_ERROR"}}); }
+    });
+
     server.Get("/api/users", [
         &auth_service,
         &users_file

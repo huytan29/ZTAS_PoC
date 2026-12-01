@@ -6,6 +6,7 @@
 #include <optional>
 #include <string>
 #include <vector>
+#include <nlohmann/json.hpp>
 
 struct PasswordSetupResult {
     bool success = false;
@@ -64,6 +65,9 @@ struct DeviceAssignmentResult {
 
 class AuthService {
 public:
+    nlohmann::json list_organizations() const;
+    nlohmann::json create_organization(const std::string& id, const std::string& name) const;
+    nlohmann::json assign_organization(const std::string& type, const std::string& id, const std::string& unit) const;
     AuthService(
         std::string users_file,
         std::string token_secret
