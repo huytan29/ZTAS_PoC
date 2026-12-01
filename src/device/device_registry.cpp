@@ -106,7 +106,7 @@ bool verify_secret(
         salt->data(),
         static_cast<int>(salt->size()),
         iterations,
-        EVP_sha256(),
+        EVP_sha256(), 
         sizeof(derived),
         derived
     );
