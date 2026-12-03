@@ -20,6 +20,14 @@
       }
     },
     {
+      "name": "linux",
+      "displayName": "Linux (vcpkg)",
+      "inherits": "base",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/linux",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo" }
+    },
+    {
       "name": "windows",
       "displayName": "Windows x64 (MinGW-w64 + vcpkg)",
       "inherits": "base",
@@ -41,6 +49,10 @@
       "name": "macos",
       "configurePreset": "macos",
       "configuration": "RelWithDebInfo"
+    },
+    {
+      "name": "linux",
+      "configurePreset": "linux"
     },
     {
       "name": "windows",

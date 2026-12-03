@@ -14,8 +14,8 @@ where git >nul 2>&1 || (
 )
 if not exist "%VCPKG_DIR%\bootstrap-vcpkg.bat" (
   if exist "%VCPKG_DIR%" (
-    echo [INFO] Xoa .vcpkg dang do va tai lai...
-    rmdir /s /q "%VCPKG_DIR%"
+    echo [ERROR] Thu muc .vcpkg da ton tai nhung khong co bootstrap-vcpkg.bat. Hay kiem tra thu muc nay truoc khi tiep tuc.
+    exit /b 1
   )
   echo [INFO] Dang tai vcpkg lan dau...
   git clone https://github.com/microsoft/vcpkg "%VCPKG_DIR%" || exit /b 1

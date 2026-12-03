@@ -36,7 +36,7 @@ bootstrap-vcpkg:
 	@call scripts\bootstrap-vcpkg-windows.cmd
 
 configure: bootstrap-vcpkg
-	@powershell -NoProfile -Command "$$state = '$(BUILD_DIR)\CMakeFiles'; $$system = Get-ChildItem -Path $$state -Filter CMakeSystem.cmake -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1; $$expected = '$(VCPKG_DIR)'.Replace('\','/'); if ($$system -and ((Get-Content $$system.FullName -Raw) -notlike ('*' + $$expected + '*'))) { Write-Output '[INFO] Xoa CMake cache cu dang tro toi vcpkg khac.'; Remove-Item -LiteralPath '$(BUILD_DIR)' -Recurse -Force }"
+	@powershell -NoProfile -Command "$$state = '$(BUILD_DIR)\CMakeFiles'; $$system = Get-ChildItem -Path $$state -Filter CMakeSystem.cmake -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1; $$expected = '$(VCPKG_DIR)'.Replace('\','/'); if ($$system -and ((Get-Content $$system.FullName -Raw) -notlike ('*' + $$expected + '*'))) { Write-Output '[ERROR] CMake cache cu tro den toolchain khac. Hay kiem tra build\windows truoc khi doi ten hoac xoa thu muc nay.'; exit 1 }"
 	@call scripts\configure-windows-build.cmd "$(VCPKG_DIR)"
 
 build: configure
@@ -104,7 +104,11 @@ clean:
 else
 
 SHELL := /bin/sh
+ifeq ($(shell uname -s),Linux)
+PLATFORM := linux
+else
 PLATFORM := macos
+endif
 EXE :=
 BUILD_DIR := build/$(PLATFORM)
 ZTAS_BIN := $(BUILD_DIR)/ztas$(EXE)
@@ -117,7 +121,11 @@ HTTPS_HOST ?= ztas.ptit
 ZTAS_SERVER_IP ?=
 ZTAS_DNS_MODE ?=
 VCPKG_DIR := $(CURDIR)/.vcpkg
-VCPKG_TARGET_TRIPLET ?= arm64-osx
+ifeq ($(PLATFORM),linux)
+VCPKG_TARGET_TRIPLET ?= $(if $(filter aarch64 arm64,$(shell uname -m)),arm64-linux,x64-linux)
+else
+VCPKG_TARGET_TRIPLET ?= $(if $(filter arm64 aarch64,$(shell uname -m)),arm64-osx,x64-osx)
+endif
 
 .PHONY: help bootstrap-vcpkg configure build provision scenario-test docker-ready opa-up opa-logs env https-proxy deploy-https client-installers client-bundle client-pkg run demo logs stop down clean
 
