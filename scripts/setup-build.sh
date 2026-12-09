@@ -22,7 +22,7 @@ case "$(uname -s)" in
       exit 1
     fi
     sudo apt-get update
-    sudo apt-get install -y build-essential cmake git curl zip unzip tar pkg-config ninja-build autoconf automake libtool nasm
+    sudo apt-get install -y build-essential cmake git curl zip unzip tar pkg-config ninja-build autoconf automake libtool nasm pciutils
     ;;
   *) echo 'He dieu hanh chua duoc ho tro boi script nay.'; exit 1 ;;
 esac

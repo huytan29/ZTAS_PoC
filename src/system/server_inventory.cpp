@@ -5,26 +5,36 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdint>
+#include <fstream>
+#include <filesystem>
+#include <iomanip>
 #include <mutex>
+#include <set>
+#include <sstream>
 #include <string>
 #include <utility>
 
 #ifdef __APPLE__
 #include <sys/sysctl.h>
+#endif
+#if defined(__APPLE__) || defined(__linux__)
 #include <sys/utsname.h>
+#endif
+#ifdef __linux__
+#include <unistd.h>
 #endif
 
 namespace {
 using json = nlohmann::json;
 
-#if defined(_WIN32) || defined(__APPLE__)
-json command_json(const char* command) {
+#if defined(_WIN32) || defined(__APPLE__) || defined(__linux__)
+std::string command_output(const char* command) {
 #ifdef _WIN32
     auto* pipe = _popen(command, "r");
 #else
     auto* pipe = popen(command, "r");
 #endif
-    if (!pipe) return nullptr;
+    if (!pipe) return {};
 
     std::string output;
     char buffer[4096];
@@ -37,8 +47,13 @@ json command_json(const char* command) {
     const int status = pclose(pipe);
 #endif
 
-    if (status != 0) return nullptr;
-    auto result = json::parse(output, nullptr, false);
+    return status == 0 ? output : std::string{};
+}
+#endif
+
+#if defined(_WIN32) || defined(__APPLE__)
+json command_json(const char* command) {
+    auto result = json::parse(command_output(command), nullptr, false);
     return result.is_object() ? std::move(result) : json(nullptr);
 }
 #endif
@@ -60,6 +75,81 @@ T sysctl_number(const char* key) {
     if (sysctlbyname(key, &value, &size, nullptr, 0) != 0 ||
         size != sizeof(value)) return 0;
     return value;
+}
+#endif
+
+#ifdef __linux__
+json linux_inventory() {
+    struct utsname host {};
+    uname(&host);
+    json os = {{"name", "Linux"}, {"version", ""}, {"build", host.release},
+               {"architecture", host.machine}};
+    std::ifstream release("/etc/os-release");
+    std::string line;
+    while (std::getline(release, line)) {
+        const auto separator = line.find('=');
+        if (separator == std::string::npos) continue;
+        const auto key = line.substr(0, separator);
+        if (key != "NAME" && key != "VERSION_ID") continue;
+        std::istringstream value(line.substr(separator + 1));
+        std::string field;
+        if (std::getline(value, field) && !field.empty() && field.front() == '"') {
+            std::istringstream quoted(field);
+            quoted >> std::quoted(field);
+        }
+        os[key == "NAME" ? "name" : "version"] = field;
+    }
+
+    std::set<std::string> models;
+    std::ifstream cpuinfo("/proc/cpuinfo");
+    while (std::getline(cpuinfo, line)) {
+        const auto separator = line.find(':');
+        if (separator == std::string::npos) continue;
+        const auto key = line.substr(0, separator);
+        if (key.compare(0, 10, "model name") != 0 && key.compare(0, 8, "Hardware") != 0) continue;
+        const auto start = line.find_first_not_of(" \t", separator + 1);
+        if (start != std::string::npos) models.insert(line.substr(start));
+    }
+
+    std::set<std::string> physical_cores;
+    std::error_code error;
+    namespace fs = std::filesystem;
+    fs::directory_iterator cpu_dir("/sys/devices/system/cpu", error), end;
+    for (; !error && cpu_dir != end; cpu_dir.increment(error)) {
+        std::ifstream siblings(cpu_dir->path() / "topology/thread_siblings_list");
+        if (std::getline(siblings, line) && !line.empty()) physical_cores.insert(line);
+    }
+
+    json memory = {{"total_bytes", 0}};
+    std::ifstream meminfo("/proc/meminfo");
+    while (std::getline(meminfo, line)) {
+        std::istringstream row(line);
+        std::string key;
+        std::uint64_t kib = 0;
+        if (!(row >> key >> kib)) continue;
+        if (key == "MemTotal:") memory["total_bytes"] = kib * 1024;
+        if (key == "MemAvailable:") memory["available_bytes"] = kib * 1024;
+    }
+
+    auto gpus = json::array();
+    std::istringstream pci(command_output("LC_ALL=C /usr/bin/lspci -mm 2>/dev/null"));
+    while (std::getline(pci, line)) {
+        std::istringstream row(line);
+        std::string slot, type, vendor, model;
+        if (!(row >> slot >> std::quoted(type) >> std::quoted(vendor) >> std::quoted(model))) continue;
+        if (type == "VGA compatible controller" || type == "3D controller" ||
+            type == "Display controller") gpus.push_back(vendor + " " + model);
+    }
+
+    const auto online = sysconf(_SC_NPROCESSORS_ONLN);
+    return {
+        {"hostname", host.nodename},
+        {"os", std::move(os)},
+        {"cpu", {{"models", models}, {"physical_cores", physical_cores.size()},
+                 {"logical_processors", online > 0 ? online : 0}}},
+        {"memory", std::move(memory)},
+        {"gpus", std::move(gpus)}
+    };
 }
 #endif
 
@@ -112,6 +202,8 @@ json collect_inventory() {
         {"memory", {{"total_bytes", sysctl_number<std::uint64_t>("hw.memsize")}}},
         {"gpus", std::move(gpus)}
     };
+#elif defined(__linux__)
+    return linux_inventory();
 #else
     return nullptr;
 #endif

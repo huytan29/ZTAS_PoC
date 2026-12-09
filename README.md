@@ -5,7 +5,7 @@ IP, trust, unit, task và MFA trước khi cho đọc hoặc nạp tài liệu.
 
 | Server | Máy khách | URL |
 | --- | --- | --- |
-| Windows 10/11 hoặc macOS | Windows, Ubuntu/Linux, macOS | `https://ztas.ptit:8443` |
+| Windows 10/11, macOS hoặc Ubuntu/Debian | Windows, Ubuntu/Linux, macOS | `https://ztas.ptit:8443` |
 
 > Mỗi môi trường chỉ chạy **một server ZTAS**. Server chạy ZTAS, Docker OPA và
 > Caddy. Máy khách chỉ nhận gói `Client_PoC`.
@@ -13,7 +13,7 @@ IP, trust, unit, task và MFA trước khi cho đọc hoặc nạp tài liệu.
 ## Mục lục
 
 1. [Triển khai Windows Server](#1-triển-khai-windows-server)
-2. [Triển khai macOS Server](#2-triển-khai-macos-server)
+2. [Triển khai macOS Server](#2-triển-khai-macos-server) và [triển khai Ubuntu/Debian Server](#triển-khai-ubuntudebian-server)
 3. [Thiết lập admin và tài khoản](#3-thiết-lập-admin-và-tài-khoản)
 4. [Cấp phát máy khách](#4-cấp-phát-máy-khách)
 5. [Vận hành và kiểm thử](#5-vận-hành-và-kiểm-thử)
@@ -162,6 +162,20 @@ curl --fail https://ztas.ptit:8443/health
 ```
 
 ---
+
+### Triển khai Ubuntu/Debian Server
+
+Cài Caddy, Docker Engine và Docker Compose. Từ thư mục repo, cài công cụ build
+và chạy triển khai với địa chỉ IPv4 LAN của server:
+
+```sh
+sh scripts/setup-build.sh
+make deploy-https ZTAS_SERVER_IP=192.168.2.10
+curl --fail https://ztas.ptit:8443/health
+```
+
+Lệnh triển khai cấu hình hostname và CA cục bộ, rồi tạo gói `Client_PoC`.
+Xem [hướng dẫn build đa nền tảng](docs/BUILD-ALL-PLATFORMS.md).
 
 # 3. Thiết lập admin và tài khoản
 

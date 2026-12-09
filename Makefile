@@ -125,6 +125,7 @@ POC_URL := http://localhost:8020
 INTERNAL_ZTAS_URL := http://127.0.0.1:8020
 CADDY_BIN ?= caddy
 HTTPS_HOST ?= ztas.ptit
+ZTAS_OPEN_BROWSER ?= 1
 ZTAS_SERVER_IP ?=
 ZTAS_DNS_MODE ?=
 VCPKG_DIR := $(CURDIR)/.vcpkg
@@ -140,9 +141,9 @@ help:
 	@echo "make build      Bootstrap vcpkg, download C++ libraries and build ZTAS"
 	@echo "make provision Build and issue keys for registered devices"
 	@echo "make scenario-test Run the five thesis scenarios against OPA and save JSON report"
-	@echo "make opa-up     Start OPA (Docker Desktop must already be running)"
+	@echo "make opa-up     Start OPA (Docker Engine must already be running)"
 	@echo "make run        Build, provision, start OPA, ZTAS and local HTTPS proxy"
-	@echo "make deploy-https ZTAS_SERVER_IP=x.x.x.x: one-command macOS HTTPS bootstrap"
+	@echo "make deploy-https ZTAS_SERVER_IP=x.x.x.x: HTTPS setup on macOS or Linux"
 	@echo "make client-installers ZTAS_SERVER_IP=x.x.x.x: create one-click client installer folder"
 	@echo "make client-pkg ZTAS_SERVER_IP=x.x.x.x: build macOS PKG on this Mac"
 	@echo "make logs       Follow today's audit log"
@@ -169,7 +170,7 @@ scenario-test: build opa-up
 	@$(SCENARIO_TEST_BIN) 127.0.0.1 "runtime/test-reports/scenario-report.json"
 
 docker-ready:
-	@docker info >/dev/null 2>&1 || { echo "Docker Engine chua san sang. Hay mo Docker Desktop roi chay lai."; exit 1; }
+	@docker info >/dev/null 2>&1 || { echo "Docker Engine chua san sang. Hay khoi dong Docker Engine roi chay lai."; exit 1; }
 
 opa-up: docker-ready
 	@docker compose up -d --force-recreate opa
@@ -193,7 +194,7 @@ env:
 	fi
 
 https-proxy:
-	@command -v "$(CADDY_BIN)" >/dev/null 2>&1 || { echo "Khong tim thay Caddy. Cai mot lan bang: brew install caddy"; exit 1; }
+	@command -v "$(CADDY_BIN)" >/dev/null 2>&1 || { echo "Khong tim thay Caddy. Cai Caddy truoc khi chay make run."; exit 1; }
 	@mkdir -p runtime
 	@sed 's/ztas\.ptit/$(HTTPS_HOST)/g' deploy/Caddyfile.https.local.example > runtime/Caddyfile
 	@if [ -f runtime/caddy.pid ] && kill -0 "$$(cat runtime/caddy.pid)" 2>/dev/null; then \
@@ -206,7 +207,7 @@ https-proxy:
 	fi
 
 deploy-https:
-	@sh scripts/deploy-https-macos.sh "$(ZTAS_SERVER_IP)"
+	@sh scripts/deploy-https-unix.sh "$(ZTAS_SERVER_IP)"
 
 client-installers:
 	@sh scripts/create-client-bundle-macos.sh "$(ZTAS_SERVER_IP)" "$(ZTAS_DNS_MODE)"
@@ -230,11 +231,22 @@ run: provision opa-up env
 		export ZTAS_TRUST_LOOPBACK_PROXY=true; \
 		nohup "$(ZTAS_BIN)" > runtime/ztas.stdout.log 2>&1 < /dev/null & \
 		echo $$! > runtime/ztas.pid; \
+		attempt=1; \
+		until curl -fsS $(INTERNAL_ZTAS_URL)/health >/dev/null 2>&1; do \
+			if [ $$attempt -ge 10 ] || ! kill -0 "$$(cat runtime/ztas.pid)" 2>/dev/null; then \
+				echo "ZTAS khong khoi dong. Xem runtime/ztas.stdout.log"; exit 1; \
+			fi; \
+			sleep 1; attempt=$$((attempt + 1)); \
+		done; \
 		echo "Da khoi dong ZTAS (PID $$(cat runtime/ztas.pid))."; \
 	fi
 	@$(MAKE) --no-print-directory https-proxy
-	@open "https://$(HTTPS_HOST):8443/login"
-	@echo "Da mo trang dang nhap: https://$(HTTPS_HOST):8443/login"
+	@url='https://$(HTTPS_HOST):8443/login'; \
+	echo "Trang dang nhap: $$url"; \
+	if [ "$(ZTAS_OPEN_BROWSER)" = 1 ]; then \
+		if [ "$(PLATFORM)" = macos ]; then open "$$url" || true; \
+		elif [ -n "$$DISPLAY$$WAYLAND_DISPLAY" ] && command -v xdg-open >/dev/null 2>&1; then xdg-open "$$url" || true; fi; \
+	fi
 
 demo: run
 	@log_file="data/logs/$$(date +%F).jsonl"; mkdir -p data/logs; touch "$$log_file"; tail -n 30 -f "$$log_file"

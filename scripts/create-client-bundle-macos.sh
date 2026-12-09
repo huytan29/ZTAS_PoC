@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 set -eu
 
-# Create an unpacked, no-argument client installer folder from a macOS ZTAS server.
+# Create an unpacked, no-argument client installer folder from a macOS or Linux ZTAS server.
 # Usage: sh create-client-bundle-macos.sh <server-ip> [--use-dns]
 
 server_ip=${1:-}
