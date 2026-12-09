@@ -10,9 +10,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="stylesheet" href="/assets/common.css">
-  <link rel="stylesheet" href="/assets/dashboard.css?v=20261123-2">
+  <link rel="stylesheet" href="/assets/dashboard.css?v=20261209-1">
   <script defer src="/assets/common.js"></script>
-  <script defer src="/assets/dashboard.js?v=20261123-2"></script>
+  <script defer src="/assets/dashboard.js?v=20261209-1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -63,6 +63,23 @@
           <div class="chart-legend"><div><span><i class="status-dot status-dot--success"></i>Đã xác định</span><b id="legend-identified">0</b></div><div><span><i class="status-dot status-dot--danger"></i>Chưa xác định</span><b id="legend-unidentified">0</b></div><div><span><i class="status-dot status-dot--warning"></i>Cần xác thực thêm</span><b id="legend-step-up">0</b></div></div>
         </div>
       </article>
+    </section>
+
+    <section class="panel server-inventory" aria-labelledby="server-inventory-heading">
+      <header class="panel__header server-inventory__header">
+        <h2 id="server-inventory-heading">Máy chủ ZTAS</h2>
+        <button class="button button--secondary" id="server-inventory-refresh" type="button" hidden>Làm mới</button>
+      </header>
+      <p class="empty-state" id="server-inventory-status" role="status">Đăng nhập quản trị để xem cấu hình máy chủ.</p>
+      <div id="server-inventory-data" hidden>
+        <div class="service-list">
+          <div class="service-list__row"><span>Tên máy</span><strong id="server-hostname"></strong></div>
+          <div class="service-list__row"><span>Hệ điều hành</span><strong id="server-os"></strong></div>
+          <div class="service-list__row"><span>CPU</span><strong id="server-cpu"></strong></div>
+          <div class="service-list__row"><span>RAM</span><strong id="server-memory"></strong></div>
+          <div class="service-list__row"><span>GPU</span><strong id="server-gpus"></strong></div>
+        </div>
+      </div>
     </section>
 
     <section class="metric-grid" aria-label="Tổng quan thiết bị">

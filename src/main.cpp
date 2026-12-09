@@ -9,6 +9,7 @@
 #include "ztas/device/device_registry.hpp"
 #include "ztas/data/secure_data_store.hpp"
 #include "ztas/policy/policy_client.hpp"
+#include "ztas/system/server_inventory.hpp"
 
 #if defined(_WIN32)
 #include <winsock2.h>
@@ -1631,6 +1632,20 @@ int main() {
 
     // Kho quan tri hien ca thiet bi da thu hoi/bi chan/chua gan tai khoan.
     // Endpoint chi danh cho admin, khac voi Dashboard trang thai thu gon.
+    server.Get("/api/server-inventory", [&auth_service](
+        const httplib::Request& request, httplib::Response& response
+    ) {
+        response.set_header("Cache-Control", "no-store");
+        if (!authenticate_admin_request(request, auth_service, response)) return;
+
+        const auto inventory = server_inventory();
+        if (inventory.is_null()) {
+            send_json(response, 503, {{"error", "SERVER_INVENTORY_UNAVAILABLE"}});
+            return;
+        }
+        send_json(response, 200, inventory);
+    });
+
     server.Get("/api/device-inventory", [
         &auth_service,
         &devices_policy_file,

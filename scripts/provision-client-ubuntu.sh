@@ -8,6 +8,7 @@ set -eu
 server_ip=${1:-}
 ca_file=${2:-}
 dns_mode=${3:-}
+https_port=${4:-8443}
 hostname='ztas.ptit'
 
 usage() {
@@ -67,12 +68,12 @@ else
 fi
 
 echo '[INFO] Kiem tra HTTPS...'
-if ! curl --fail --silent --show-error "https://$hostname:8443/health"; then
+if ! curl --fail --silent --show-error "https://$hostname:$https_port/health"; then
   echo >&2
-  echo '[WARN] Da cai CA, nhung chua ket noi duoc server. Kiem tra IP/DNS, Firewall 8443 va server.' >&2
+  echo "[WARN] Da cai CA, nhung chua ket noi duoc server. Kiem tra IP/DNS, Firewall $https_port va server." >&2
   exit 1
 fi
 
 echo
-echo "[DONE] Ubuntu da san sang: https://$hostname:8443"
-echo "[NEXT] Mo https://$hostname:8443/connect-device de dang ky thiet bi neu day la may moi."
+echo "[DONE] Ubuntu da san sang: https://$hostname:$https_port"
+echo "[NEXT] Mo https://$hostname:$https_port/connect-device de dang ky thiet bi neu day la may moi."

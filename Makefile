@@ -17,7 +17,7 @@ ZTAS_SERVER_IP ?=
 ZTAS_DNS_MODE ?=
 VCPKG_DIR := $(CURDIR)\.vcpkg
 
-.PHONY: help bootstrap-vcpkg configure build provision scenario-test docker-ready opa-up opa-logs env https-proxy deploy deploy-https client-installers client-bundle run demo logs stop down clean
+.PHONY: help bootstrap-vcpkg configure build provision scenario-test docker-ready opa-up opa-logs env https-proxy deploy deploy-https deploy-https-configured run-configured client-installers client-bundle run demo logs stop down clean
 
 help:
 	@echo make build      Bootstrap vcpkg, download C++ libraries and build ZTAS
@@ -63,12 +63,16 @@ env:
 	@if not exist runtime mkdir runtime
 	@if not exist runtime\ztas.env powershell -NoProfile -Command "$$bytes = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($$bytes); [System.IO.File]::WriteAllText('runtime/ztas.env', 'APP_TOKEN_SECRET=' + [System.BitConverter]::ToString($$bytes).Replace('-', '').ToLowerInvariant())"
 
+https-proxy: ZTAS_HTTPS_PORT ?= 8443
 https-proxy:
 	@if not exist "$(CADDY_BIN)" (echo Khong tim thay Caddy tai "$(CADDY_BIN)". Hay cai Caddy mot lan truoc khi chay make run. & exit /b 1)
 	@if not exist runtime mkdir runtime
-	@powershell -NoProfile -Command "$$template = Get-Content 'deploy\Caddyfile.https.local.example' -Raw; $$config = $$template.Replace('ztas.ptit', '$(HTTPS_HOST)'); [System.IO.File]::WriteAllText((Join-Path (Resolve-Path 'runtime') 'Caddyfile'), $$config); $$pidFile = 'runtime\caddy.pid'; $$running = $$false; if (Test-Path $$pidFile) { $$caddyId = Get-Content $$pidFile; $$process = Get-Process -Id $$caddyId -ErrorAction SilentlyContinue; if ($$process -and $$process.ProcessName -eq 'caddy') { $$running = $$true } else { Remove-Item $$pidFile -Force } }; if (-not $$running) { $$configPath = (Resolve-Path 'runtime\Caddyfile').Path; $$process = Start-Process -FilePath '$(CADDY_BIN)' -ArgumentList @('run','--config',$$configPath,'--adapter','caddyfile') -WorkingDirectory '.' -RedirectStandardOutput 'runtime\caddy.stdout.log' -RedirectStandardError 'runtime\caddy.stderr.log' -PassThru; $$process.Id | Set-Content $$pidFile; Start-Sleep -Milliseconds 800; if (-not (Get-Process -Id $$process.Id -ErrorAction SilentlyContinue)) { throw 'Caddy khong khoi dong. Xem runtime\caddy.stderr.log' } }"
+	@powershell -NoProfile -Command "$$template = Get-Content 'deploy\Caddyfile.https.local.example' -Raw; $$config = $$template.Replace('ztas.ptit', '$(HTTPS_HOST)').Replace(':8443 {', ':$(ZTAS_HTTPS_PORT) {'); $$configPath = Join-Path (Resolve-Path 'runtime') 'Caddyfile'; $$sameConfig = (Test-Path $$configPath) -and ((Get-Content $$configPath -Raw) -eq $$config); $$pidFile = 'runtime\caddy.pid'; $$running = $$false; if (Test-Path $$pidFile) { $$caddyId = Get-Content $$pidFile; $$process = Get-Process -Id $$caddyId -ErrorAction SilentlyContinue; if ($$process -and $$process.ProcessName -eq 'caddy') { if ($$sameConfig) { $$running = $$true } else { Stop-Process -Id $$process.Id -ErrorAction Stop; Wait-Process -Id $$process.Id -Timeout 5 -ErrorAction SilentlyContinue } } else { Remove-Item $$pidFile -Force } }; if (-not $$running) { [System.IO.File]::WriteAllText($$configPath, $$config); $$process = Start-Process -FilePath '$(CADDY_BIN)' -ArgumentList @('run','--config',$$configPath,'--adapter','caddyfile') -WorkingDirectory '.' -RedirectStandardOutput 'runtime\caddy.stdout.log' -RedirectStandardError 'runtime\caddy.stderr.log' -PassThru; $$process.Id | Set-Content $$pidFile; Start-Sleep -Milliseconds 800; if (-not (Get-Process -Id $$process.Id -ErrorAction SilentlyContinue)) { Get-Content 'runtime\caddy.stderr.log' -Tail 5; throw 'Caddy khong khoi dong. Xem runtime\caddy.stderr.log' } }; Set-Content 'runtime\https-port.txt' '$(ZTAS_HTTPS_PORT)'"
 
 deploy-https:
+	@powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run-with-https-port-windows.ps1 -Make "$(MAKE)" -Target deploy-https-configured -ServerIp "$(ZTAS_SERVER_IP)"
+
+deploy-https-configured:
 	@call scripts\deploy-https-windows.cmd "$(ZTAS_SERVER_IP)"
 
 deploy:
@@ -79,11 +83,14 @@ client-installers:
 
 client-bundle: client-installers
 
-run: provision opa-up env
+run:
+	@powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run-with-https-port-windows.ps1 -Make "$(MAKE)" -Target run-configured
+
+run-configured: provision opa-up env
 	@powershell -NoProfile -Command "$$running = $$false; try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 http://127.0.0.1:8020/health | Out-Null; $$running = $$true } catch {}; if ($$running) { Write-Output 'ZTAS dang chay tren cong 8020 do mot tien trinh khac quan ly.' } else { $$line = Get-Content 'runtime/ztas.env' | Where-Object { $$_ -like 'APP_TOKEN_SECRET=*' } | Select-Object -First 1; if (-not $$line) { throw 'Khong tim thay APP_TOKEN_SECRET trong runtime/ztas.env' }; $$env:APP_TOKEN_SECRET = $$line.Substring('APP_TOKEN_SECRET='.Length); $$env:ZTAS_BIND_ADDRESS = '127.0.0.1'; $$env:ZTAS_SECURE_COOKIES = 'true'; $$env:ZTAS_TRUST_LOOPBACK_PROXY = 'true'; Start-Process -FilePath '$(ZTAS_BIN)' -WorkingDirectory '.' -RedirectStandardOutput 'runtime/ztas.stdout.log' -RedirectStandardError 'runtime/ztas.stderr.log'; Start-Sleep -Milliseconds 500; try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 http://127.0.0.1:8020/health | Out-Null } catch { throw 'ZTAS khong khoi dong. Xem runtime/ztas.stderr.log' } }"
 	@$(MAKE) --no-print-directory https-proxy
-	@start "ZTAS - Dang nhap" "https://$(HTTPS_HOST):8443/login"
-	@echo Da mo trang dang nhap: https://$(HTTPS_HOST):8443/login
+	@start "ZTAS - Dang nhap" "https://$(HTTPS_HOST):$(ZTAS_HTTPS_PORT)/login"
+	@echo Da mo trang dang nhap: https://$(HTTPS_HOST):$(ZTAS_HTTPS_PORT)/login
 
 demo: run
 	@powershell -NoProfile -Command "New-Item -ItemType Directory -Force data\logs | Out-Null; $$file = 'data/logs/' + (Get-Date -Format yyyy-MM-dd) + '.jsonl'; New-Item -ItemType File -Force $$file | Out-Null; Get-Content -Tail 30 -Wait $$file"

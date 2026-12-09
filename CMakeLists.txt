@@ -19,6 +19,7 @@ add_executable(ztas
     src/policy/policy_client.cpp
     src/audit/audit_logger.cpp
     src/data/secure_data_store.cpp
+    src/system/server_inventory.cpp
 )
 
 add_executable(secret_hash_tool

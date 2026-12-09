@@ -12,6 +12,8 @@ set "ZTAS_CA_FILE=%~2"
 set "ZTAS_DNS_MODE=%~3"
 set "ZTAS_HOSTNAME=ztas.ptit"
 set "ZTAS_ELEVATED=%~4"
+set "ZTAS_HTTPS_PORT=%~5"
+if not defined ZTAS_HTTPS_PORT set "ZTAS_HTTPS_PORT=8443"
 set "ZTAS_SCRIPT_PATH=%~f0"
 
 if "%ZTAS_SERVER_IP%"=="" goto :usage
@@ -24,7 +26,7 @@ if errorlevel 1 (
     echo [ERROR] Windows khong cap quyen administrator cho trinh cai dat.
     exit /b 1
   )
-  powershell -NoProfile -Command "$principal = [Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent(); if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { $q = [char]34; $arguments = '/d /c ' + $q + $env:ZTAS_SCRIPT_PATH + $q + ' ' + $q + $env:ZTAS_SERVER_IP + $q + ' ' + $q + $env:ZTAS_CA_FILE + $q + ' ' + $q + $env:ZTAS_DNS_MODE + $q + ' --elevated'; $process = Start-Process -FilePath $env:ComSpec -ArgumentList $arguments -Verb RunAs -Wait -PassThru; exit $process.ExitCode }"
+  powershell -NoProfile -Command "$principal = [Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent(); if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { $q = [char]34; $arguments = '/d /c ' + $q + $env:ZTAS_SCRIPT_PATH + $q + ' ' + $q + $env:ZTAS_SERVER_IP + $q + ' ' + $q + $env:ZTAS_CA_FILE + $q + ' ' + $q + $env:ZTAS_DNS_MODE + $q + ' --elevated ' + $q + $env:ZTAS_HTTPS_PORT + $q; $process = Start-Process -FilePath $env:ComSpec -ArgumentList $arguments -Verb RunAs -Wait -PassThru; exit $process.ExitCode }"
   if errorlevel 1 exit /b %errorlevel%
 )
 
@@ -62,16 +64,16 @@ if /I "%ZTAS_DNS_MODE%"=="--use-dns" (
 
 ipconfig /flushdns >nul
 echo [INFO] Kiem tra HTTPS...
-curl.exe --fail --silent --show-error --ssl-no-revoke "https://%ZTAS_HOSTNAME%:8443/health"
+curl.exe --fail --silent --show-error --ssl-no-revoke "https://%ZTAS_HOSTNAME%:%ZTAS_HTTPS_PORT%/health"
 if errorlevel 1 (
   echo.
-  echo [WARN] Da cai CA, nhung chua ket noi duoc server. Kiem tra IP/DNS, Firewall 8443 va server.
+  echo [WARN] Da cai CA, nhung chua ket noi duoc server. Kiem tra IP/DNS, Firewall %ZTAS_HTTPS_PORT% va server.
   exit /b 1
 )
 
 echo.
-echo [DONE] May Windows da san sang: https://%ZTAS_HOSTNAME%:8443
-echo [NEXT] Mo https://%ZTAS_HOSTNAME%:8443/connect-device de dang ky thiet bi neu day la may moi.
+echo [DONE] May Windows da san sang: https://%ZTAS_HOSTNAME%:%ZTAS_HTTPS_PORT%
+echo [NEXT] Mo https://%ZTAS_HOSTNAME%:%ZTAS_HTTPS_PORT%/connect-device de dang ky thiet bi neu day la may moi.
 exit /b 0
 
 :usage

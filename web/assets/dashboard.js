@@ -417,6 +417,58 @@ async function refreshDeviceInventory() {
   }
 }
 
+async function refreshServerInventory() {
+  const status = document.querySelector("#server-inventory-status");
+  const details = document.querySelector("#server-inventory-data");
+  const button = document.querySelector("#server-inventory-refresh");
+  button.hidden = !adminToken;
+  if (!adminToken || button.disabled) return;
+
+  button.disabled = true;
+  status.hidden = false;
+  status.textContent = "Đang tải cấu hình máy chủ…";
+  try {
+    const response = await fetch("/api/server-inventory", {
+      headers: apiHeaders(), cache: "no-store"
+    });
+    if (response.status === 401 || response.status === 403) {
+      details.hidden = true;
+      status.textContent = "Đăng nhập quản trị để xem cấu hình máy chủ.";
+      return;
+    }
+    if (!response.ok) throw new Error();
+
+    const { hostname, os, cpu, memory, gpus } = await response.json();
+    const gib = bytes => new Intl.NumberFormat("vi-VN", {
+      maximumFractionDigits: 1
+    }).format(bytes / 2 ** 30) + " GiB";
+    const fields = {
+      hostname,
+      os: [os.name, os.version, os.build && `build ${os.build}`, os.architecture].filter(Boolean).join(" · "),
+      cpu: [
+        ...cpu.models,
+        cpu.physical_cores && `${cpu.physical_cores} lõi`,
+        cpu.logical_processors && `${cpu.logical_processors} luồng`
+      ].filter(Boolean).join(" · "),
+      memory: memory.total_bytes && [
+        gib(memory.total_bytes),
+        Number.isFinite(memory.available_bytes) && `${gib(memory.available_bytes)} khả dụng`
+      ].filter(Boolean).join(" · "),
+      gpus: gpus.join(", ")
+    };
+    for (const [field, value] of Object.entries(fields)) {
+      document.querySelector(`#server-${field}`).textContent = value || "Chưa có dữ liệu";
+    }
+    details.hidden = false;
+    status.hidden = true;
+  } catch {
+    details.hidden = true;
+    status.textContent = "Không thể tải cấu hình máy chủ.";
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function updateDonut(summary) {
   const total = summary.total;
   const donut = document.querySelector("#device-donut");
@@ -1061,6 +1113,7 @@ document.querySelector("#admin-login-form").addEventListener("submit", async eve
     adminToken = data.access_token;
     sessionStorage.setItem("ztas_admin_token", adminToken);
     closeDialog("admin-login-dialog");
+    refreshServerInventory();
     refreshMacCaptureSettings();
     refreshMfaRequests();
     refreshDeviceInventory();
@@ -1231,6 +1284,8 @@ document.querySelector("#logout-button").addEventListener("click", async () => {
   location.assign("/admin/login");
 });
 
+document.querySelector("#server-inventory-refresh").addEventListener("click", refreshServerInventory);
+refreshServerInventory();
 refreshDashboard();
 refreshDeviceInventory();
 refreshConnectionRequests();

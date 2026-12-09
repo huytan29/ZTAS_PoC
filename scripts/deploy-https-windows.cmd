@@ -7,6 +7,10 @@ rem   scripts\deploy-https-windows.cmd [server-ip]
 
 for %%I in ("%~dp0..") do set "ZTAS_PROJECT_ROOT=%%~fI"
 set "ZTAS_SERVER_IP=%~1"
+if not defined ZTAS_HTTPS_PORT (
+  mingw32-make -C "%ZTAS_PROJECT_ROOT%" deploy-https ZTAS_SERVER_IP="%ZTAS_SERVER_IP%"
+  exit /b
+)
 set "CADDY_DIRECTORY=C:\Tools\Caddy"
 set "CADDY_BIN=%CADDY_DIRECTORY%\caddy.exe"
 set "CADDY_DOWNLOAD=https://caddyserver.com/api/download?os=windows&arch=amd64"
@@ -51,7 +55,7 @@ if errorlevel 1 (
   exit /b 1
 )
 
-powershell -NoProfile -Command "if (-not (Get-NetFirewallRule -DisplayName 'ZTAS HTTPS 8443' -ErrorAction SilentlyContinue)) { New-NetFirewallRule -DisplayName 'ZTAS HTTPS 8443' -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8443 -Profile Private | Out-Null }"
+powershell -NoProfile -Command "if (-not (Get-NetFirewallRule -DisplayName 'ZTAS HTTPS %ZTAS_HTTPS_PORT%' -ErrorAction SilentlyContinue)) { New-NetFirewallRule -DisplayName 'ZTAS HTTPS %ZTAS_HTTPS_PORT%' -Direction Inbound -Action Allow -Protocol TCP -LocalPort %ZTAS_HTTPS_PORT% -Profile Private | Out-Null }"
 if errorlevel 1 (
   echo [ERROR] Khong the mo Firewall cho HTTPS.
   exit /b 1
@@ -65,7 +69,7 @@ if errorlevel 1 (
 
 cd /d "%ZTAS_PROJECT_ROOT%"
 call mingw32-make stop
-call mingw32-make run
+call mingw32-make run-configured
 if errorlevel 1 exit /b 1
 
 set "ZTAS_CA=runtime\caddy-data\pki\authorities\local\root.crt"
@@ -84,7 +88,7 @@ if errorlevel 1 (
   exit /b 1
 )
 echo.
-echo [DONE] Dashboard: https://ztas.ptit:8443/dashboard
+echo [DONE] Dashboard: https://ztas.ptit:%ZTAS_HTTPS_PORT%/dashboard
 echo [DONE] CA cho Ubuntu: %ZTAS_PROJECT_ROOT%\runtime\ztas-local-ca.crt
 echo [DONE] Tools cho may khach: %ZTAS_PROJECT_ROOT%\Client_PoC
 echo [NEXT] Chia se NGUYEN thu muc Client_PoC cho may khach moi.

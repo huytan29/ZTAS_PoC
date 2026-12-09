@@ -14,9 +14,10 @@ if not exist "%ZTAS_BUNDLE_DIR%ztas-local-ca.crt" (
 )
 
 call "%ZTAS_BUNDLE_DIR%ztas-client-config.cmd"
-call "%ZTAS_BUNDLE_DIR%provision-client-windows.cmd" "%ZTAS_SERVER_IP%" "%ZTAS_BUNDLE_DIR%ztas-local-ca.crt" "%ZTAS_DNS_MODE%"
+if not defined ZTAS_HTTPS_PORT set "ZTAS_HTTPS_PORT=8443"
+call "%ZTAS_BUNDLE_DIR%provision-client-windows.cmd" "%ZTAS_SERVER_IP%" "%ZTAS_BUNDLE_DIR%ztas-local-ca.crt" "%ZTAS_DNS_MODE%" "" "%ZTAS_HTTPS_PORT%"
 if errorlevel 1 exit /b %errorlevel%
 
-start "ZTAS - Ket noi thiet bi" "https://ztas.ptit:8443/connect-device"
+start "ZTAS - Ket noi thiet bi" "https://ztas.ptit:%ZTAS_HTTPS_PORT%/connect-device"
 echo [DONE] Da mo trinh duyet den trang ket noi thiet bi.
 exit /b 0

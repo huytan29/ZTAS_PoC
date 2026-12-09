@@ -72,8 +72,13 @@ set VCPKG_FORCE_SYSTEM_BINARIES=
 mingw32-make deploy
 ```
 
-Lệnh này tự động build, khởi động OPA/ZTAS/Caddy, mở Firewall TCP `8443` và UDP
-`8021`, tạo Private CA, tạo gói `Client_PoC` và tự mở trang đăng nhập ZTAS.
+Trước khi build và chạy server, lệnh hiển thị các cổng HTTPS khả dụng. Nhấn
+Enter để dùng cổng gợi ý hoặc nhập cổng TCP khác còn trống. Khi chạy tự động,
+đặt `ZTAS_HTTPS_PORT` trong CMD, ví dụ `set "ZTAS_HTTPS_PORT=9443"`.
+
+Lệnh tự động build, khởi động OPA/ZTAS/Caddy, mở firewall cho cổng HTTPS đã
+chọn và UDP `8021`, tạo Private CA, tạo gói `Client_PoC` và mở trang đăng nhập.
+Gói máy khách dùng cổng HTTPS đã chọn. Các URL dưới đây minh họa cổng `8443`.
 
 Kết quả mong đợi:
 
