@@ -13,26 +13,6 @@
       "password_hash": "pbkdf2_sha256$310000$47a70ca09a85ac6f29f49c83d9e728be$656f2552c9f062fea791a455d257b62634694a213bc5591704cc268a708f5cb9",
       "role": "admin",
       "username": "admin"
-    },
-    {
-      "account_key_hash": "pbkdf2_sha256$200000$5017347a9723f85abbdd673b06e202f1$6de62c214a525a43f52e84bb33db09cd5f50a2ea99979cd28985198c7e48db7d",
-      "account_key_issued_at": 1795072304,
-      "allowed_device_ids": [
-        "web-9f5c9af228454bb0bb381280"
-      ],
-      "assigned_tasks": [
-        "public",
-        "internal-a",
-        "sensitive-a",
-        "secret-a",
-        "restricted-a"
-      ],
-      "expires_at": 0,
-      "organization_unit": "unit-a",
-      "password_hash": "pbkdf2_sha256$200000$8707aa2dd3b992a48694fdd70d8e19a7$f9f3bb84ca21a6dee559119f1a54104df36a16189cf8b8e7631ba96d2656380b",
-      "role": "business_admin",
-      "task_description": "",
-      "username": "lanhdao1"
     }
   ]
 }
