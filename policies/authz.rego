@@ -43,6 +43,12 @@ device_blocked if {
     data.devices[input.device.id].lifecycle_status == "BLOCKED"
 }
 
+# Blocked devices are handled before the registration and context checks.
+device_eligible if {
+    device_registered
+    not device_blocked
+}
+
 # Gia tri nay chi do ZTAS tao sau khi doi chieu Device ID va Device Key.
 # Rego khong bao gio nhan hoac luu khoa bi mat cua thiet bi.
 device_key_verified if {
@@ -215,7 +221,7 @@ decision := output(
     1
 ) if {
     valid_context
-    device_registered
+    device_eligible
     not device_key_verified
 }
 
@@ -227,7 +233,7 @@ decision := output(
     1
 ) if {
     valid_context
-    device_registered
+    device_eligible
     device_key_verified
     not account_active
 }
@@ -240,8 +246,9 @@ decision := output(
     1
 ) if {
     valid_context
-    device_registered
+    device_eligible
     device_key_verified
+    account_active
     not device_ip_verified
 }
 
@@ -253,7 +260,7 @@ decision := output(
     1
 ) if {
     valid_context
-    device_registered
+    device_eligible
     device_key_verified
     device_ip_verified
     account_active
@@ -268,7 +275,7 @@ decision := output(
     1
 ) if {
     valid_context
-    device_registered
+    device_eligible
     device_key_verified
     device_ip_verified
     account_active
@@ -284,7 +291,7 @@ decision := output(
     data.resources[input.resource.id].min_auth_level
 ) if {
     valid_context
-    device_registered
+    device_eligible
     device_key_verified
     device_ip_verified
     account_active
@@ -301,7 +308,7 @@ decision := output(
     data.resources[input.resource.id].min_auth_level
 ) if {
     valid_context
-    device_registered
+    device_eligible
     device_key_verified
     device_ip_verified
     account_active
@@ -319,7 +326,7 @@ decision := output(
     data.resources[input.resource.id].min_auth_level
 ) if {
     valid_context
-    device_registered
+    device_eligible
     device_key_verified
     device_ip_verified
     account_active
@@ -338,7 +345,7 @@ decision := output(
     data.resources[input.resource.id].min_auth_level
 ) if {
     valid_context
-    device_registered
+    device_eligible
     device_key_verified
     device_ip_verified
     account_active
@@ -358,7 +365,7 @@ decision := output(
     data.resources[input.resource.id].min_auth_level
 ) if {
     valid_context
-    device_registered
+    device_eligible
     device_key_verified
     device_ip_verified
     account_active
@@ -379,7 +386,7 @@ decision := output(
     data.resources[input.resource.id].min_auth_level
 ) if {
     valid_context
-    device_registered
+    device_eligible
     device_key_verified
     device_ip_verified
     account_active
@@ -401,7 +408,7 @@ decision := output(
     data.resources[input.resource.id].min_auth_level
 ) if {
     valid_context
-    device_registered
+    device_eligible
     device_key_verified
     device_ip_verified
     account_active
