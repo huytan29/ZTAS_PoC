@@ -288,6 +288,17 @@ std::string client_source_ip(const httplib::Request& request) {
     return valid_ip_address(candidate) ? candidate : remote_ip;
 }
 
+// With direct HTTP (no trusted reverse proxy), a connection from the server
+// to its own LAN address has the same TCP peer and local endpoint address.
+// Never infer this from Host or forwarded headers supplied by a client.
+bool is_server_request(const httplib::Request& request) {
+    const std::string source = client_source_ip(request);
+    if (is_loopback_address(source)) return true;
+    return !env_flag("ZTAS_TRUST_LOOPBACK_PROXY", true) &&
+        !request.remote_addr.empty() && valid_ip_address(request.remote_addr) &&
+        request.remote_addr == request.local_addr && source == request.remote_addr;
+}
+
 std::string secure_cookie_attribute() {
     return env_flag("ZTAS_SECURE_COOKIES", false) ? "; Secure" : "";
 }
@@ -622,6 +633,7 @@ bool has_admin_session(
     const httplib::Request& request,
     const AuthService& auth_service
 ) {
+    if (!is_server_request(request)) return false;
     const auto token = read_bearer_token(request);
     const auto subject = token.has_value()
         ? auth_service.verify_token(*token)
@@ -643,6 +655,10 @@ std::optional<AccessSubject> authenticate_admin_request(
     const AuthService& auth_service,
     httplib::Response& response
 ) {
+    if (!is_server_request(request)) {
+        send_json(response, 403, {{"error", "ADMIN_LOCAL_ONLY"}});
+        return std::nullopt;
+    }
     const auto subject = authenticate_request(request, auth_service, response);
     if (!subject.has_value()) {
         return std::nullopt;
@@ -1007,6 +1023,18 @@ int main() {
     const std::string server_bind_address =
         env_or_default("ZTAS_BIND_ADDRESS", "0.0.0.0");
 
+    int server_port = 8020;
+    try {
+        const std::string port_text = env_or_default("ZTAS_PORT", "8020");
+        std::size_t consumed = 0;
+        const auto parsed = std::stoul(port_text, &consumed);
+        if (consumed != port_text.size() || parsed == 0 || parsed > 65535) throw std::invalid_argument("port");
+        server_port = static_cast<int>(parsed);
+    } catch (const std::exception&) {
+        std::cerr << "ZTAS_PORT khong hop le\n";
+        return 1;
+    }
+
     if (token_secret.size() < 32) {
         std::cerr
             << "APP_TOKEN_SECRET phai co it nhat 32 ky tu\n";
@@ -1065,6 +1093,29 @@ int main() {
     httplib::Server server;
     // Gioi han tai lieu 25 MiB va phan du cho multipart/form-data.
     server.set_payload_max_length(26 * 1024 * 1024);
+
+    // Admin is restricted to the machine running ZTAS.
+    server.set_pre_routing_handler([&auth_service](
+        const httplib::Request& request, httplib::Response& response
+    ) {
+        const bool local = is_server_request(request);
+        const std::string path = request.path;
+        if (!local) {
+            const auto token = read_bearer_token(request);
+            if (token.has_value()) {
+                const auto subject = auth_service.verify_token(*token);
+                if (subject.has_value() && subject->role == "admin") {
+                    send_json(response, 403, {{"error", "ADMIN_LOCAL_ONLY"}});
+                    return httplib::Server::HandlerResponse::Handled;
+                }
+            }
+            if (path == "/admin/login" || path == "/setup" || path.rfind("/api/setup/", 0) == 0) {
+                send_json(response, 403, {{"error", "ADMIN_LOCAL_ONLY"}});
+                return httplib::Server::HandlerResponse::Handled;
+            }
+        }
+        return httplib::Server::HandlerResponse::Unhandled;
+    });
 
     server.Get("/health", [&opa_host, &data_store](
         const httplib::Request&,
@@ -2554,6 +2605,10 @@ int main() {
                 });
                 return;
             }
+            if (subject->role == "admin" && !is_server_request(request)) {
+                send_json(response, 403, {{"error", "ADMIN_LOCAL_ONLY"}});
+                return;
+            }
             requested_username = subject->username;
             enrollment_profile = connection_mode == "new"
                 ? "account-key"
@@ -3414,6 +3469,11 @@ int main() {
                 return;
             }
 
+            if (subject->role == "admin" && !is_server_request(request)) {
+                send_json(response, 403, {{"error", "ADMIN_LOCAL_ONLY"}});
+                return;
+            }
+
             // Tai khoan thuong chi dang nhap duoc tren trinh duyet da so huu
             // chung thuc cua dung thiet bi duoc gan. Dieu nay chan viec chi
             // co username/password la co the dung tai khoan o may khac.
@@ -3518,6 +3578,10 @@ int main() {
             }
 
             const std::string source_ip = client_source_ip(request);
+            if (subject->role == "admin" && !is_server_request(request)) {
+                send_json(response, 403, {{"error", "ADMIN_LOCAL_ONLY"}});
+                return;
+            }
             const std::string browser_device_proof = read_cookie_value(
                 request, "ZTAS_DEVICE_PROOF"
             ).value_or("");
@@ -4194,10 +4258,10 @@ int main() {
     });
 
     std::cout << "ZTAS backend is running at http://"
-              << server_bind_address << ":8020" << std::endl;
+              << server_bind_address << ":" << server_port << std::endl;
 
-    if (!server.listen(server_bind_address.c_str(), 8020)) {
-        std::cerr << "Khong the mo cong 8020: "
+    if (!server.listen(server_bind_address.c_str(), server_port)) {
+        std::cerr << "Khong the mo cong " << server_port << ": "
                   << std::strerror(errno) << std::endl;
         return 1;
     }

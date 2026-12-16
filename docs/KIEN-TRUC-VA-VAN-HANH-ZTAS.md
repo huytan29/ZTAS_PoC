@@ -268,7 +268,7 @@ Xem [README triển khai](../README.md), [build đa nền tảng](BUILD-ALL-PLAT
 | --- | --- | --- |
 | TC-01 | Chuyên viên đúng đơn vị, đúng nhiệm vụ, thiết bị tin cậy | `PERMIT / ACCESS_GRANTED` |
 | TC-02 | Chuyên viên ngoài đơn vị | `DENY / ORGANIZATION_UNIT_NOT_ALLOWED` |
-| TC-03 | Thiết bị đăng ký chưa hoạt động | `DENY / DEVICE_REGISTRATION_INACTIVE` |
+| TC-03 | Thiết bị chưa có trong danh sách đăng ký | `DENY / DEVICE_NOT_REGISTERED` |
 | TC-04 | Quản lý đủ ngữ cảnh và mức MFA cho tài liệu mật | `PERMIT / ACCESS_GRANTED` |
 | TC-05 | Admin hệ thống yêu cầu tài liệu cấp hạn chế | `DENY / ROLE_LEVEL_INSUFFICIENT` |
 

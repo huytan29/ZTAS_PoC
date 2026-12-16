@@ -35,7 +35,11 @@ if [ ! -f "$ca_file" ]; then
   exit 1
 fi
 
-rm -rf "$bundle_dir"
+if [ -e "$bundle_dir" ]; then
+  backup_dir=$(mktemp -d "$project_root/Client_PoC.previous.XXXXXXXX")
+  mv "$bundle_dir" "$backup_dir/Client_PoC"
+  echo "[INFO] Da giu bo cai dat cu: $backup_dir/Client_PoC"
+fi
 mkdir -p "$bundle_dir"
 mkdir -p "$launcher_dir"
 cp "$ca_file" "$bundle_dir/ztas-local-ca.crt"

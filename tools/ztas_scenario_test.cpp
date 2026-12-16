@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <chrono>
 #include <string>
 #include <utility>
 #include <vector>
@@ -79,6 +80,11 @@ AccessRequest request_for(
 std::vector<Scenario> make_scenarios() {
     const std::string trusted_device = "admin-console";
     const std::string trusted_location = "secure-zone";
+    // A fresh test identifier avoids depending on a real guest device that
+    // an administrator may later enroll or revoke in the lab.
+    const std::string unknown_device = "tc03-unregistered-" + std::to_string(
+        std::chrono::system_clock::now().time_since_epoch().count()
+    );
 
     return {
         {
@@ -107,15 +113,15 @@ std::vector<Scenario> make_scenarios() {
         },
         {
             "TC-03",
-            "Chuyen vien A truy cap tai lieu Noi bo A tu thiet bi chua duoc Trusted/dang ky.",
+            "Chuyen vien A truy cap tai lieu Noi bo A tu thiet bi chua co trong danh sach dang ky.",
             request_for(
-                subject("specialist-a", "employee", 1, "unit-a", {"internal-a"}, "guest-laptop-01"),
-                "guest-laptop-01",
+                subject("specialist-a", "employee", 1, "unit-a", {"internal-a"}, unknown_device),
+                unknown_device,
                 "external-network",
                 resource("internal_document", 2, "unit-a", "internal-a")
             ),
             "DENY",
-            "DEVICE_REGISTRATION_INACTIVE"
+            "DEVICE_NOT_REGISTERED"
         },
         {
             "TC-04",
@@ -152,13 +158,14 @@ int main(int argc, char* argv[]) {
         ? argv[2]
         : "runtime/test-reports/scenario-report.json";
 
-    PolicyClient policy_client(opa_host);
+    const int opa_port = argc >= 4 ? std::stoi(argv[3]) : 8181;
+    PolicyClient policy_client(opa_host, opa_port);
     const auto scenarios = make_scenarios();
     nlohmann::json results = nlohmann::json::array();
     int passed = 0;
 
     std::cout << "ZTAS - KIEM THU 5 KICH BAN DE CUONG\n";
-    std::cout << "OPA: " << opa_host << ":8181\n\n";
+    std::cout << "OPA: " << opa_host << ":" << opa_port << "\n\n";
 
     for (const auto& scenario : scenarios) {
         const auto decision = policy_client.decide(scenario.request);
@@ -191,6 +198,7 @@ int main(int argc, char* argv[]) {
     const nlohmann::json report = {
         {"tool", "ztas_scenario_test"},
         {"opa_host", opa_host},
+        {"opa_port", opa_port},
         {"total", scenarios.size()},
         {"passed", passed},
         {"failed", static_cast<int>(scenarios.size()) - passed},

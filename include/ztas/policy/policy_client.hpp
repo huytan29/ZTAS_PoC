@@ -13,7 +13,7 @@ Nó nhận AccessRequest, chuyeển thành JSON, gửi HTTP POST sang OPA và đ
 
 class PolicyClient {
 public:
-    explicit PolicyClient(std::string opa_host);
+    explicit PolicyClient(std::string opa_host, int opa_port = 8181);
 
     std::optional<AccessDecision> decide(
         const AccessRequest& request
@@ -26,6 +26,7 @@ public:
 
 private:
     std::string opa_host_;
+    int opa_port_;
 };
 /*
 Điểm cần hiểu:

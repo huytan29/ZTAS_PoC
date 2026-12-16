@@ -8,6 +8,18 @@
       "location_id": "secure-zone",
       "registered": true,
       "trust_level": 5
+    },
+    "web-1797438402341aa9e0978ed1": {
+      "allowed_ip_addresses": [
+        "192.168.110.208"
+      ],
+      "device_name": "Win32 · windows",
+      "device_type": "windows",
+      "enrollment_profile": "trusted",
+      "lifecycle_status": "ACTIVE",
+      "location_id": "campus-network",
+      "registered": true,
+      "trust_level": 4
     }
   }
 }

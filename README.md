@@ -1,5 +1,7 @@
 # ZTAS PoC
 
+> **Chế độ demo hiện tại:** `make run` tự phát hiện IP LAN và in cùng một địa chỉ `http://<IP-server>:8020/` cho server và máy khách. Admin chỉ đăng nhập từ chính máy server. Không dùng CA, Caddy hoặc mã kết nối 6 số cho luồng này. HTTP không mã hóa, chỉ sử dụng mạng lab cô lập và dữ liệu giả lập. Các hướng dẫn HTTPS bên dưới là tài liệu triển khai cũ, không áp dụng cho `make run` hiện tại.
+
 Hệ thống Zero Trust cho môi trường lab: xác thực tài khoản, kiểm tra thiết bị,
 IP, trust, unit, task và MFA trước khi cho đọc hoặc nạp tài liệu.
 

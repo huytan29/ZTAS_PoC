@@ -35,6 +35,7 @@ add_executable(ztas_scenario_test
     src/policy/policy_client.cpp
 )
 
+
 target_include_directories(ztas PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
@@ -68,6 +69,7 @@ if(NOT TARGET SQLite3::SQLite3)
     add_library(SQLite3::SQLite3 ALIAS SQLite::SQLite3)
 endif()
 find_package(Threads REQUIRED)
+
 
 target_link_libraries(ztas PRIVATE
     httplib::httplib

@@ -26,3 +26,4 @@ data/documents/**
 !data/documents/restricted/.gitkeep
 runtime/
 Client_PoC/
+Client_PoC.previous.*/

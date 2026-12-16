@@ -13,6 +13,25 @@
       "password_hash": "pbkdf2_sha256$310000$47a70ca09a85ac6f29f49c83d9e728be$656f2552c9f062fea791a455d257b62634694a213bc5591704cc268a708f5cb9",
       "role": "admin",
       "username": "admin"
+    },
+    {
+      "account_key_hash": "pbkdf2_sha256$200000$2a1bcb14b26a75d2f1a499ebd6b9350f$6f8428868cd4485ad4db9aca419bd94fcd4a720f57f21e0aaee153eab2e778e5",
+      "account_key_issued_at": 1797438316,
+      "allowed_device_ids": [
+        "web-1797438402341aa9e0978ed1"
+      ],
+      "assigned_tasks": [
+        "public",
+        "internal-a",
+        "sensitive-a",
+        "secret-a"
+      ],
+      "expires_at": 0,
+      "organization_unit": "unit-a",
+      "password_hash": "pbkdf2_sha256$200000$e46ff311331e6cbae2dcedd50c81e020$c7ba85e2d05bf8671ff70fd5844ce8fa9f9f8b3667428d313f6942c8a9e2e302",
+      "role": "business_admin",
+      "task_description": "quản lý văn bản cấp lãnh đạo",
+      "username": "windows_1"
     }
   ]
 }

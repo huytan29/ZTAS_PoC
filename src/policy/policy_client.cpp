@@ -6,8 +6,8 @@
 #include <fstream>
 #include <utility>
 
-PolicyClient::PolicyClient(std::string opa_host)
-    : opa_host_(std::move(opa_host)) {}
+PolicyClient::PolicyClient(std::string opa_host, int opa_port)
+    : opa_host_(std::move(opa_host)), opa_port_(opa_port) {}
 
 bool PolicyClient::sync_devices_policy(
     const std::string& devices_policy_file
@@ -19,7 +19,7 @@ bool PolicyClient::sync_devices_policy(
             return false;
         }
 
-        httplib::Client client(opa_host_, 8181);
+        httplib::Client client(opa_host_, opa_port_);
         client.set_connection_timeout(2, 0);
         client.set_read_timeout(3, 0);
         const auto response = client.Put(
@@ -36,7 +36,7 @@ bool PolicyClient::sync_devices_policy(
 std::optional<AccessDecision> PolicyClient::decide(
     const AccessRequest& request
 ) const {
-    httplib::Client client(opa_host_, 8181);
+    httplib::Client client(opa_host_, opa_port_);
 
     client.set_connection_timeout(2, 0);
     client.set_read_timeout(3, 0);
