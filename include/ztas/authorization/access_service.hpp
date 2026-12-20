@@ -4,12 +4,14 @@
 
 class AuditLogger;
 class PolicyClient;
+class SecureDataStore;
 
 class AccessService {
 public:
     AccessService(
         const PolicyClient& policy_client,
-        const AuditLogger& audit_logger
+        const AuditLogger& audit_logger,
+        const SecureDataStore& data_store
     );
 
     AccessDecision authorize(
@@ -19,4 +21,5 @@ public:
 private:
     const PolicyClient& policy_client_;
     const AuditLogger& audit_logger_;
+    const SecureDataStore& data_store_;
 };

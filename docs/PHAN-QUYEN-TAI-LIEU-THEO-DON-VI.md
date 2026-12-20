@@ -1,0 +1,9 @@
+# Phân quyền từng tài liệu theo đơn vị
+
+Phân vùng kiểm tra vai trò, nhiệm vụ theo đơn vị, thiết bị, vị trí và mức xác thực bằng OPA. Mỗi tệp tải lên được lưu trong bảng `uploaded_documents` của SQLite cùng danh sách đơn vị nhận. ZTAS chỉ đưa tên tệp vào danh sách và chỉ trả nội dung trực tiếp khi đơn vị của phiên đọc nằm trong danh sách hoặc tệp có `shared`. `shared` không bỏ qua kiểm tra phân vùng, role, thiết bị, nhiệm vụ hoặc MFA. Dữ liệu về đơn vị nhận được server xác thực theo danh sách đơn vị đã có; không lấy từ người đọc.
+
+Khi tải lên chọn một hoặc nhiều đơn vị, hoặc chỉ chọn Dùng chung. Trên Windows giữ Ctrl khi chọn nhiều đơn vị; trên Mac giữ Cmd. Quyền được chọn một lần khi tải lên. Hiện chưa có chức năng sửa quyền hoặc xóa tệp đã tải trong SQLite; trùng tên trong một phân vùng bị từ chối, dùng tên mới để tải bản khác. Người có quyền tải lên phân vùng có thể chọn đơn vị nhận; đây chưa phải quy trình duyệt chia sẻ của admin.
+
+Tệp cũ trong `data/documents/<zone>` không có danh sách đơn vị và không hiển thị, không đọc được qua API mới. Các tệp vẫn nằm trên đĩa, không tự xóa hoặc tự cấp quyền. Để phân quyền lại, tải từng tệp lên giao diện với danh sách đơn vị tương ứng; nội dung bản mới được lưu trong SQLite. Sao lưu `data/ztas.db` cùng với dữ liệu dự án để giữ tệp và quyền. Các tài liệu mẫu `protected_documents` có sẵn trong CSDL vẫn giữ chính sách đơn vị cũ qua endpoint mẫu; phân vùng danh sách và tệp mới dùng quyền theo từng tệp.
+
+Chạy `make test-documents` trên máy build có Docker và Python 3 để kiểm tra độc lập. Test khởi động OPA và ZTAS tạm với dữ liệu giả lập, kiểm tra A/B, nhiều đơn vị, dùng chung, truy cập trực tiếp, ACL hỏng, tài liệu cũ, trùng tên và chưa đăng nhập. Test không thay dữ liệu thật. Các test OPA `make test-auto` vẫn chạy riêng; TC-02 trong bộ đó là input policy tổng hợp, không thay cho kiểm thử quyền từng tệp.

@@ -49,27 +49,27 @@ namespace {
 
 const ProtectedResource kPublicDocument{
     "public_document", "public", 1,
-    "Noi dung tai lieu cong khai", "shared", "public"
+    "Noi dung tai lieu cong khai", "shared", "public", true
 };
 
 const ProtectedResource kInternalDocument{
     "internal_document", "internal", 2,
-    "Noi dung tai lieu noi bo", "unit-a", "internal-a"
+    "Noi dung tai lieu noi bo", "unit-a", "internal-a", true
 };
 
 const ProtectedResource kConfidentialDocument{
     "confidential_document", "confidential", 3,
-    "Noi dung tai lieu mat cap noi bo", "unit-a", "sensitive-a"
+    "Noi dung tai lieu mat cap noi bo", "unit-a", "sensitive-a", true
 };
 
 const ProtectedResource kSecretDocument{
     "secret_document", "secret", 4,
-    "Noi dung tai lieu mat", "unit-a", "secret-a"
+    "Noi dung tai lieu mat", "unit-a", "secret-a", true
 };
 
 const ProtectedResource kRestrictedDocument{
     "restricted_document", "restricted", 5,
-    "Noi dung tai lieu han che dac biet", "unit-a", "restricted-a"
+    "Noi dung tai lieu han che dac biet", "unit-a", "restricted-a", true
 };
 
 const std::array<std::string_view, 5> kDocumentZones{
@@ -85,8 +85,16 @@ const ProtectedResource* resource_for_zone(const std::string& zone_id) {
     return nullptr;
 }
 
+bool document_allowed(const UploadedDocument& doc, const std::string& unit) {
+    return std::find(doc.recipients.begin(), doc.recipients.end(), "shared") != doc.recipients.end() ||
+           std::find(doc.recipients.begin(), doc.recipients.end(), unit) != doc.recipients.end();
+}
+
 bool safe_document_name(const std::string& value) {
     if (value.empty() || value.size() > 180) return false;
+    for (const unsigned char ch : value) {
+        if (ch < 0x20 || ch == 0x7f || ch == '"' || ch == '\\') return false;
+    }
     const fs::path path(value);
     const std::string filename = path.filename().string();
     return path.filename() == path && value != "." && value != ".." &&
@@ -103,45 +111,6 @@ std::string document_content_type(const fs::path& path) {
     if (extension == ".png") return "image/png";
     if (extension == ".jpg" || extension == ".jpeg") return "image/jpeg";
     return "application/octet-stream";
-}
-
-std::size_t stored_file_count(const fs::path& directory) {
-    std::error_code error;
-    std::size_t count = 0;
-    for (const auto& entry : fs::directory_iterator(directory, error)) {
-        if (error) return 0;
-        if (entry.is_regular_file(error) && !error &&
-            entry.path().filename().string().front() != '.') {
-            ++count;
-        }
-    }
-    return count;
-}
-
-bool write_stored_file(
-    const fs::path& target,
-    const std::string& content
-) {
-    const fs::path temporary = target.string() + ".uploading";
-    {
-        std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
-        if (!file) return false;
-        file.write(content.data(), static_cast<std::streamsize>(content.size()));
-        if (!file) return false;
-    }
-
-    std::error_code error;
-    fs::rename(temporary, target, error);
-    if (error) {
-        fs::remove(target, error);
-        error.clear();
-        fs::rename(temporary, target, error);
-    }
-    if (error) {
-        fs::remove(temporary, error);
-        return false;
-    }
-    return true;
 }
 
 std::string env_or_default(
@@ -699,7 +668,7 @@ void handle_document_request(
     const DeviceDiscoveryService& discovery_service,
     const SecureDataStore& data_store,
     const ProtectedResource& resource,
-    const std::optional<fs::path>& stored_file = std::nullopt
+    const std::optional<std::pair<std::string, std::string>>& stored_file = std::nullopt
 ) {
     const auto subject =
         authenticate_request(request, auth_service, response);
@@ -770,6 +739,10 @@ void handle_document_request(
     const bool device_key_verified = device_registry.verify(device_id, device_key) ||
         managed_reader_session;
 
+    ProtectedResource effective_resource = resource;
+    // Built-in sample content predates per-document ACLs; preserve its
+    // original unit restriction. The file-list UI uses the zone policy.
+    if (!stored_file.has_value()) effective_resource.zone_access = false;
     const AccessRequest access_request{
         *subject,
         device_id,
@@ -777,7 +750,7 @@ void handle_document_request(
         device_key_verified,
         source_ip,
         source_ip_verified,
-        resource,
+        effective_resource,
         "read"
     };
 
@@ -869,45 +842,21 @@ void handle_document_request(
 
     if (decision.is_permitted()) {
         if (stored_file.has_value()) {
-            std::error_code error;
-            const auto size = fs::file_size(*stored_file, error);
-            if (error || size > 25 * 1024 * 1024) {
-                audit_logger.write({
-                    {"event_type", "DATA_STORE_ERROR"},
-                    {"username", subject->username},
-                    {"device_id", device_id},
-                    {"resource_id", resource.id},
-                    {"reason_code", error ? "STORED_FILE_NOT_FOUND" : "STORED_FILE_TOO_LARGE"},
-                    {"severity", "high"}
-                });
-                send_json(response, error ? 404 : 413, {
-                    {"error", error ? "STORED_FILE_NOT_FOUND" : "STORED_FILE_TOO_LARGE"}
-                });
+            const auto doc = data_store.find_upload(stored_file->first, stored_file->second);
+            if (!doc || !document_allowed(*doc, subject->organization_unit)) {
+                audit_logger.write({{"event_type", "STORED_DOCUMENT_ACCESS_DENIED"},
+                    {"username", subject->username}, {"device_id", device_id},
+                    {"resource_id", resource.id}, {"stored_file", stored_file->second},
+                    {"effect", "DENY"}, {"reason_code", "DOCUMENT_UNIT_NOT_ALLOWED"}, {"severity", "high"}});
+                send_json(response, 404, {{"error", "STORED_DOCUMENT_NOT_FOUND_OR_NOT_ALLOWED"},
+                    {"effect", "DENY"}, {"reason_code", "DOCUMENT_UNIT_NOT_ALLOWED"}});
                 return;
             }
-
-            std::ifstream file(*stored_file, std::ios::binary);
-            if (!file) {
-                send_json(response, 404, {{"error", "STORED_FILE_NOT_FOUND"}});
-                return;
-            }
-            std::string content(
-                (std::istreambuf_iterator<char>(file)),
-                std::istreambuf_iterator<char>()
-            );
-            audit_logger.write({
-                {"event_type", "STORED_DOCUMENT_READ"},
-                {"username", subject->username},
-                {"device_id", device_id},
-                {"resource_id", resource.id},
-                {"stored_file", stored_file->filename().string()},
-                {"severity", "info"}
-            });
-            response.set_header(
-                "Content-Disposition",
-                "attachment; filename=\"" + stored_file->filename().string() + "\""
-            );
-            response.set_content(std::move(content), document_content_type(*stored_file));
+            audit_logger.write({{"event_type", "STORED_DOCUMENT_READ"},
+                {"username", subject->username}, {"device_id", device_id},
+                {"resource_id", resource.id}, {"stored_file", doc->filename}, {"severity", "info"}});
+            response.set_header("Content-Disposition", "attachment; filename=\"" + doc->filename + "\"");
+            response.set_content(doc->content, document_content_type(fs::path(doc->filename)));
             return;
         }
 
@@ -1059,7 +1008,17 @@ int main() {
         token_secret
     );
 
-    const PolicyClient policy_client(opa_host);
+    int opa_port = 8181;
+    try {
+        const auto configured = env_or_default("OPA_PORT", "8181");
+        std::size_t parsed = 0;
+        opa_port = std::stoi(configured, &parsed);
+        if (parsed != configured.size() || opa_port < 1 || opa_port > 65535) throw std::invalid_argument("invalid port");
+    } catch (const std::exception&) {
+        std::cerr << "OPA_PORT khong hop le" << std::endl;
+        return 1;
+    }
+    const PolicyClient policy_client(opa_host, opa_port);
     const AuditLogger audit_logger(audit_log_directory);
     const SecureDataStore data_store(data_store_file);
     const DeviceRegistry device_registry(
@@ -1081,7 +1040,8 @@ int main() {
     MfaService mfa_service(token_secret, mfa_device_locks_file);
     const AccessService access_service(
         policy_client,
-        audit_logger
+        audit_logger,
+        data_store
     );
 
     if (!data_store.is_ready()) {
@@ -1727,10 +1687,72 @@ int main() {
         ));
     });
 
+    // An OPA denial remains a denial; the queue is a request for human review,
+    // not a temporary bypass or proof that a device is trustworthy.
+    server.Get("/api/trust-reviews", [&auth_service, &data_store, &devices_policy_file](
+        const httplib::Request& request, httplib::Response& response) {
+        if (!authenticate_admin_request(request, auth_service, response).has_value()) return;
+        auto reviews = data_store.pending_trust_reviews();
+        if (!reviews.is_array()) { send_json(response, 503, {{"error", "REVIEW_STORE_UNAVAILABLE"}}); return; }
+        const auto devices = read_json_file(devices_policy_file);
+        const auto resources = read_json_file(env_or_default("RESOURCES_POLICY_FILE", "policies/resources.json"));
+        if (!devices || !resources) { send_json(response, 503, {{"error", "POLICY_DATA_UNAVAILABLE"}}); return; }
+        for (auto& item : reviews) {
+            const auto device_id = item.value("device_id", "");
+            const auto resource_id = item.value("resource_id", "");
+            item["current_trust"] = devices->value("devices", json::object()).value(device_id, json::object()).value("trust_level", 0);
+            item["required_trust"] = resources->value("resources", json::object()).value(resource_id, json::object()).value("min_device_trust", 0);
+        }
+        send_json(response, 200, {{"requests", reviews}});
+    });
+
+    server.Post("/api/trust-reviews/resolve", [&auth_service, &data_store, &devices_policy_file, &policy_client, &audit_logger](
+        const httplib::Request& request, httplib::Response& response) {
+        const auto admin = authenticate_admin_request(request, auth_service, response);
+        if (!admin) return;
+        try {
+            const auto body = json::parse(request.body);
+            const auto id = body.value("id", 0LL);
+            const auto status = body.value("status", "");
+            if (id <= 0 || (status != "approved" && status != "rejected")) { send_json(response, 400, {{"error", "INVALID_REVIEW"}}); return; }
+            auto reviews = data_store.pending_trust_reviews();
+            if (!reviews.is_array()) { send_json(response, 503, {{"error", "REVIEW_STORE_UNAVAILABLE"}}); return; }
+            auto it = std::find_if(reviews.begin(), reviews.end(), [id](const json& item) { return item.value("id", 0LL) == id; });
+            if (it == reviews.end()) { send_json(response, 404, {{"error", "REVIEW_NOT_PENDING"}}); return; }
+            const auto device_id = it->value("device_id", "");
+            if (status == "approved") {
+                const auto devices = read_json_file(devices_policy_file);
+                const auto resources = read_json_file(env_or_default("RESOURCES_POLICY_FILE", "policies/resources.json"));
+                if (!devices || !resources) { send_json(response, 503, {{"error", "POLICY_DATA_UNAVAILABLE"}}); return; }
+                const auto device = devices->value("devices", json::object()).value(device_id, json::object());
+                const auto resource = resources->value("resources", json::object()).value(it->value("resource_id", ""), json::object());
+                const int required = resource.value("min_device_trust", 0);
+                if (!device.value("registered", false) || device.value("lifecycle_status", "") != "ACTIVE" || required < 1 || device.value("trust_level", 0) < required) {
+                    send_json(response, 409, {{"error", "TRUST_NOT_READY"}, {"message", "Can thiet bi hoat dong va muc Trust dat yeu cau truoc khi chap thuan"}}); return;
+                }
+                if (!policy_client.sync_devices_policy(devices_policy_file)) { send_json(response, 503, {{"error", "OPA_SYNC_FAILED"}, {"message", "Chua dong bo OPA; yeu cau van cho xu ly"}}); return; }
+            } else {
+                const auto devices = read_json_file(devices_policy_file);
+                const auto resources = read_json_file(env_or_default("RESOURCES_POLICY_FILE", "policies/resources.json"));
+                if (!devices || !resources) { send_json(response, 503, {{"error", "POLICY_DATA_UNAVAILABLE"}}); return; }
+                const auto device = devices->value("devices", json::object()).value(device_id, json::object());
+                const auto resource = resources->value("resources", json::object()).value(it->value("resource_id", ""), json::object());
+                const int required = resource.value("min_device_trust", 0);
+                if (device.value("registered", false) && device.value("lifecycle_status", "") == "ACTIVE" && required > 0 && device.value("trust_level", 0) >= required) {
+                    send_json(response, 409, {{"error", "TRUST_ALREADY_RAISED"}, {"message", "Trust da dat nguong. Neu tu choi, hay ha Trust truoc; neu da dong y, chon Xac nhan da duyet."}}); return;
+                }
+            }
+            if (!data_store.resolve_trust_review(id, status, admin->username)) { send_json(response, 409, {{"error", "REVIEW_ALREADY_RESOLVED"}}); return; }
+            audit_logger.write({{"event_type", "DEVICE_TRUST_REVIEW_RESOLVED"}, {"actor", admin->username},
+                {"device_id", device_id}, {"resource_id", it->value("resource_id", "")},
+                {"review_id", id}, {"review_status", status}, {"severity", "high"}});
+            send_json(response, 200, {{"status", status}, {"message", "Da xu ly yeu cau kiem tra thiet bi"}});
+        } catch (const json::exception&) { send_json(response, 400, {{"error", "INVALID_JSON"}}); }
+    });
+
     server.Get("/api/data-zones", [
         &auth_service,
-        &data_store,
-        &document_storage_directory
+        &data_store
     ](
         const httplib::Request& request,
         httplib::Response& response
@@ -1743,18 +1765,18 @@ int main() {
 
         json zones = json::array();
         for (const auto& zone : data_store.list_zones()) {
+            std::size_t visible_count = 0;
+            for (const auto& doc : data_store.list_uploads(zone.zone_id)) {
+                if (document_allowed(doc, subject->organization_unit)) ++visible_count;
+            }
             zones.push_back({
                 {"id", zone.zone_id},
                 {"name", zone.display_name},
                 {"sensitivity", zone.sensitivity},
                 {"description", zone.description},
                 {"sample_document_count", zone.document_count},
-                {"document_count", stored_file_count(
-                    fs::path(document_storage_directory) / zone.zone_id
-                )},
-                {"storage_path", (
-                    fs::path(document_storage_directory) / zone.zone_id
-                ).string()}
+                {"document_count", visible_count},
+                {"storage_path", "SQLite"}
             });
         }
 
@@ -1764,12 +1786,18 @@ int main() {
         });
     });
 
+    server.Get("/api/document-organizations", [&auth_service](const httplib::Request& request, httplib::Response& response) {
+        if (!authenticate_request(request, auth_service, response).has_value()) return;
+        try { send_json(response, 200, {{"units", auth_service.list_organizations().at("units")}}); }
+        catch (const std::exception&) { send_json(response, 500, {{"error", "ORGANIZATIONS_UNAVAILABLE"}}); }
+    });
+
     server.Post("/api/data-zones/upload", [
+        &data_store,
         &auth_service,
         &device_registry,
         &mfa_service,
         &access_service,
-        &document_storage_directory,
         &audit_logger
     ](
         const httplib::Request& request,
@@ -1781,6 +1809,7 @@ int main() {
 
         if (!request.is_multipart_form_data() ||
             !request.form.has_field("zone_id") ||
+            !request.form.has_field("recipients") ||
             !request.form.has_file("document") ||
             request.form.get_file_count("document") != 1) {
             send_json(response, 400, {{"error", "INVALID_UPLOAD_FORM"}});
@@ -1798,6 +1827,23 @@ int main() {
         if (file.content.empty() || file.content.size() > 25 * 1024 * 1024) {
             send_json(response, 413, {{"error", "INVALID_DOCUMENT_SIZE"}});
             return;
+        }
+
+        std::vector<std::string> recipients;
+        try {
+            const auto requested = json::parse(request.form.get_field("recipients"));
+            if (!requested.is_array() || requested.empty() || requested.size() > 100) throw std::runtime_error("invalid recipients");
+            const auto known = auth_service.list_organizations().at("units");
+            for (const auto& item : requested) {
+                const auto id = item.get<std::string>();
+                bool exists = id == "shared";
+                for (const auto& unit : known) if (unit.value("id", "") == id) exists = true;
+                if (!exists || std::find(recipients.begin(), recipients.end(), id) != recipients.end()) throw std::runtime_error("invalid unit");
+                recipients.push_back(id);
+            }
+            if (recipients.size() > 1 && std::find(recipients.begin(), recipients.end(), "shared") != recipients.end()) throw std::runtime_error("shared must stand alone");
+        } catch (const std::exception&) {
+            send_json(response, 400, {{"error", "INVALID_DOCUMENT_RECIPIENTS"}}); return;
         }
 
         // Quyen ghi duoc danh gia bang cung policy voi quyen doc.  Chi reader
@@ -1876,14 +1922,12 @@ int main() {
             return;
         }
 
-        const fs::path target =
-            fs::path(document_storage_directory) / zone_id / file.filename;
-        std::error_code error;
-        const bool replaces_existing = fs::exists(target, error) && !error;
-        if (!write_stored_file(target, file.content)) {
-            send_json(response, 500, {{"error", "STORED_DOCUMENT_WRITE_FAILED"}});
+        if (!data_store.save_upload(zone_id, {file.filename, file.content, recipients})) {
+            send_json(response, 409, {{"error", "DOCUMENT_EXISTS_OR_STORAGE_ERROR"},
+                {"message", "Khong the luu; ten tep co the da ton tai trong phan vung"}});
             return;
         }
+        const bool replaces_existing = false;
 
         audit_logger.write({
             {"event_type", "STORED_DOCUMENT_UPLOADED"},
@@ -3750,7 +3794,7 @@ int main() {
         &mfa_service,
         &audit_logger,
         &access_service,
-        &document_storage_directory
+        &data_store
     ](
         const httplib::Request& request,
         httplib::Response& response
@@ -3858,15 +3902,9 @@ int main() {
         }
 
         json files = json::array();
-        std::error_code error;
-        const fs::path directory = fs::path(document_storage_directory) / zone_id;
-        for (const auto& entry : fs::directory_iterator(directory, error)) {
-            if (error) break;
-            const std::string filename = entry.path().filename().string();
-            if (entry.is_regular_file(error) && !error && safe_document_name(filename)) {
-                files.push_back({{"name", filename}, {"size", entry.file_size(error)}});
-            }
-            error.clear();
+        for (const auto& doc : data_store.list_uploads(zone_id)) {
+            if (document_allowed(doc, subject->organization_unit))
+                files.push_back({{"name", doc.filename}, {"size", doc.size}});
         }
         send_json(response, 200, {{"files", files}, {"decision", decision_json(decision)}});
     });
@@ -4237,8 +4275,7 @@ int main() {
         &audit_logger,
         &access_service,
         &discovery_service,
-        &data_store,
-        &document_storage_directory
+        &data_store
     ](const httplib::Request& request, httplib::Response& response) {
         const std::string zone_id = request.matches[1].str();
         const std::string filename = request.matches[2].str();
@@ -4248,8 +4285,7 @@ int main() {
             return;
         }
 
-        const fs::path file_path =
-            fs::path(document_storage_directory) / zone_id / filename;
+        const auto file_path = std::make_pair(zone_id, filename);
         handle_document_request(
             request, response, auth_service, device_registry, mfa_service,
             audit_logger, access_service, discovery_service, data_store,

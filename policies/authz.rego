@@ -96,6 +96,10 @@ role_sufficient if {
 # Pham vi nghiep vu la mot thuoc tinh doc lap voi role. Tai lieu "A"
 # chi duoc doc boi chu the thuoc don vi A (tru tai nguyen shared).
 organization_sufficient if {
+    input.resource.zone_access == true
+}
+
+organization_sufficient if {
     data.resources[input.resource.id].organization_unit == "shared"
 }
 
@@ -106,6 +110,14 @@ organization_sufficient if {
 
 # Nhiem vu duoc giao quyet dinh pham vi tai nguyen. "*" chi dung cho
 # business_admin duoc uy quyen, khong ap dung cho system admin ky thuat.
+task_sufficient if {
+    input.resource.zone_access == true
+    task := data.resources[input.resource.id].required_task
+    prefix := split(task, "-")[0]
+    suffix := trim_prefix(input.subject.organization_unit, "unit-")
+    input.subject.assigned_tasks[_] == sprintf("%s-%s", [prefix, suffix])
+}
+
 task_sufficient if {
     data.resources[input.resource.id].required_task == "public"
 }

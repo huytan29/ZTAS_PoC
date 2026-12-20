@@ -42,6 +42,7 @@ struct ProtectedResource{
     std::string content;
     std::string organization_unit;
     std::string required_task;
+    bool zone_access = false;
 };
 
 //Dữ liệu mà chương trình sẽ gửit đến OPA để xin quyết định truy cập

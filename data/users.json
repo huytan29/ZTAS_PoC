@@ -15,23 +15,39 @@
       "username": "admin"
     },
     {
-      "account_key_hash": "pbkdf2_sha256$200000$2a1bcb14b26a75d2f1a499ebd6b9350f$6f8428868cd4485ad4db9aca419bd94fcd4a720f57f21e0aaee153eab2e778e5",
-      "account_key_issued_at": 1797438316,
+      "account_key_hash": "pbkdf2_sha256$200000$206432bbbd2617ca233138b41629c285$fad2f3534d53033e3a28ce7932766493c90af800b0a6a630708db40348a09463",
+      "account_key_issued_at": 1797583980,
       "allowed_device_ids": [
-        "web-1797438402341aa9e0978ed1"
+        "web-17975209279995351c543f5a",
+        "web-179758400229899bd7c12cf8"
       ],
       "assigned_tasks": [
         "public",
-        "internal-a",
-        "sensitive-a",
-        "secret-a"
+        "internal-a"
       ],
       "expires_at": 0,
       "organization_unit": "unit-a",
-      "password_hash": "pbkdf2_sha256$200000$e46ff311331e6cbae2dcedd50c81e020$c7ba85e2d05bf8671ff70fd5844ce8fa9f9f8b3667428d313f6942c8a9e2e302",
-      "role": "business_admin",
-      "task_description": "quản lý văn bản cấp lãnh đạo",
-      "username": "windows_1"
+      "password_hash": "pbkdf2_sha256$200000$183516f97e2a1391a5efba7e056fc0c2$d9617a4579aa6a6256734cf6bd7310a7c0c10b6a943efc046e320f9517de86cd",
+      "role": "employee",
+      "task_description": "Quản lý tài liệu nội bộ",
+      "username": "an_1"
+    },
+    {
+      "account_key_hash": "pbkdf2_sha256$200000$0b2c4591a25cde591be0bffab9b951c5$f4a8f91c793cead6c44fae21e26338e0e1a833d9592929b349ea79b2956bc4eb",
+      "account_key_issued_at": 1797523123,
+      "allowed_device_ids": [
+        "web-17975209279995351c543f5a"
+      ],
+      "assigned_tasks": [
+        "public",
+        "internal-b"
+      ],
+      "expires_at": 0,
+      "organization_unit": "unit-b",
+      "password_hash": "pbkdf2_sha256$200000$0abd463b22750119043fd71c20fc4de1$ea7e058c1e6748eb237c0befda354331d537148b1152b4bede9b816eed889f0b",
+      "role": "employee",
+      "task_description": "Quản lý dữ liệu của đơn vị B",
+      "username": "bn_1"
     }
   ]
 }

@@ -17,7 +17,7 @@ ZTAS_SERVER_IP ?=
 ZTAS_DNS_MODE ?=
 VCPKG_DIR := $(CURDIR)\.vcpkg
 
-.PHONY: test-auto help bootstrap-vcpkg configure build provision scenario-test docker-ready opa-up opa-logs env https-proxy deploy deploy-https deploy-https-configured run-configured client-installers client-bundle run demo logs stop down clean
+.PHONY: test-documents test-auto help bootstrap-vcpkg configure build provision scenario-test docker-ready opa-up opa-logs env https-proxy deploy deploy-https deploy-https-configured run-configured client-installers client-bundle run demo logs stop down clean
 
 help:
 	@echo make build      Bootstrap vcpkg, download C++ libraries and build ZTAS
@@ -44,6 +44,9 @@ build: configure
 
 provision: build
 	@"$(PROVISION_BIN)" policies\devices.json data\device_credentials.json runtime\devices
+
+test-documents: build
+	@py -3 tests\document_unit_integration.py "$(ZTAS_BIN)"
 
 test-auto: build
 	@py -3 tests\automation_test.py --binary "$(SCENARIO_TEST_BIN)"
@@ -136,7 +139,7 @@ else
 VCPKG_TARGET_TRIPLET ?= $(if $(filter arm64 aarch64,$(shell uname -m)),arm64-osx,x64-osx)
 endif
 
-.PHONY: test-auto help bootstrap-vcpkg configure build provision scenario-test docker-ready opa-up opa-logs env caddy-ready http-ready https-proxy deploy-https client-installers client-bundle client-pkg run demo logs stop down clean
+.PHONY: test-documents test-auto help bootstrap-vcpkg configure build provision scenario-test docker-ready opa-up opa-logs env caddy-ready http-ready https-proxy deploy-https client-installers client-bundle client-pkg run demo logs stop down clean
 
 help:
 	@echo "make build      Bootstrap vcpkg, download C++ libraries and build ZTAS"
@@ -166,6 +169,9 @@ build: configure
 
 provision: build
 	@$(PROVISION_BIN) policies/devices.json data/device_credentials.json runtime/devices
+
+test-documents: build
+	@python3 tests/document_unit_integration.py "$(ZTAS_BIN)"
 
 test-auto: build
 	@python3 tests/automation_test.py --binary "$(SCENARIO_TEST_BIN)"

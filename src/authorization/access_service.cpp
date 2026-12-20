@@ -2,12 +2,14 @@
 
 #include "ztas/audit/audit_logger.hpp"
 #include "ztas/policy/policy_client.hpp"
+#include "ztas/data/secure_data_store.hpp"
 
 AccessService::AccessService(
     const PolicyClient& policy_client,
-    const AuditLogger& audit_logger
+    const AuditLogger& audit_logger,
+    const SecureDataStore& data_store
 ) : policy_client_(policy_client),
-    audit_logger_(audit_logger) {}
+    audit_logger_(audit_logger), data_store_(data_store) {}
 
 AccessDecision AccessService::authorize(
     const AccessRequest& request
@@ -29,6 +31,7 @@ AccessDecision AccessService::authorize(
             {"location_id", request.location_id},
             {"resource_id", request.resource.id},
             {"resource_level", request.resource.level},
+            {"decision_scope", request.resource.zone_access ? "zone" : "resource"},
             {"action", request.action},
             {"rule_id", "ZTAS-9001"},
             {"reason_code", "OPA_UNAVAILABLE"},
@@ -51,6 +54,23 @@ AccessDecision AccessService::authorize(
     AccessDecision decision = *policy_decision;
     decision.resource_id = request.resource.id;
 
+    if ((decision.effect == "PERMIT" || decision.effect == "STEP_UP") && data_store_.trust_review_pending(
+            request.subject.username, request.device_id, request.resource.id)) {
+        decision.effect = "DENY";
+        decision.rule_id = "ZTAS-1010";
+        decision.reason_code = "DEVICE_TRUST_REVIEW_PENDING";
+        decision.severity = "high";
+    }
+
+    if (decision.effect == "DENY" && decision.reason_code == "DEVICE_TRUST_INSUFFICIENT" &&
+        data_store_.enqueue_trust_review(request.subject.username, request.device_id,
+            request.resource.id, request.location_id, request.source_ip)) {
+        audit_logger_.write({{"event_type", "DEVICE_TRUST_REVIEW_REQUESTED"},
+            {"username", request.subject.username}, {"device_id", request.device_id},
+            {"resource_id", request.resource.id}, {"source_ip", request.source_ip},
+            {"reason_code", "DEVICE_TRUST_INSUFFICIENT"}, {"severity", "high"}});
+    }
+
     audit_logger_.write({
         {"event_type", "AUTHZ_DECISION"},
         {"username", request.subject.username},
@@ -64,6 +84,7 @@ AccessDecision AccessService::authorize(
         {"location_id", request.location_id},
         {"resource_id", request.resource.id},
         {"resource_level", request.resource.level},
+        {"decision_scope", request.resource.zone_access ? "zone" : "resource"},
         {"action", request.action},
         {"effect", decision.effect},
         {"rule_id", decision.rule_id},

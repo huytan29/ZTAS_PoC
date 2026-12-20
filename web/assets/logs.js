@@ -15,12 +15,15 @@ const reasonText = {
   DEVICE_KEY_INVALID: "Khóa định danh thiết bị không hợp lệ",
   DEVICE_IP_NOT_ALLOWED: "IP nguồn không thuộc địa chỉ được cấp cho thiết bị",
   DEVICE_NOT_REGISTERED: "Thiết bị chưa được đăng ký",
+  DEVICE_TRUST_INSUFFICIENT: "Độ tin cậy thiết bị chưa đủ",
+  DEVICE_TRUST_REVIEW_PENDING: "Thiết bị đang chờ admin hoàn tất đánh giá",
   DEVICE_REGISTRATION_INACTIVE: "Thiết bị đã bị vô hiệu hóa",
   LOCATION_NOT_ALLOWED_FOR_DEVICE: "Vị trí truy cập không khớp",
   ROLE_LEVEL_INSUFFICIENT: "Vai trò chưa đủ quyền",
   DEVICE_TRUST_INSUFFICIENT: "Độ tin cậy thiết bị chưa đủ",
   LOCATION_LEVEL_INSUFFICIENT: "Mức tin cậy vùng mạng chưa đủ",
   AUTH_LEVEL_INSUFFICIENT: "Cần xác thực MFA ở cấp cao hơn",
+  DOCUMENT_UNIT_NOT_ALLOWED: "Tài liệu không được cấp cho đơn vị hoặc không tồn tại",
   MFA_DEVICE_LOCKED: "Thiết bị bị khóa MFA sau 3 lần nhập sai mã",
   MFA_INVALID_CODE_THREE_TIMES: "Nhập sai mã MFA quá số lần cho phép",
   ACCESS_GRANTED: "Policy cho phép truy cập",
@@ -43,6 +46,8 @@ const eventTitles = {
   MFA_DEVICE_UNLOCKED_BY_ADMIN: "Admin đã gỡ khóa MFA cho thiết bị",
   AUTHZ_ERROR: "Lỗi xác thực truy cập",
   DEVICE_ENROLLED: "Đã cấp phát thiết bị mới",
+  DEVICE_TRUST_REVIEW_REQUESTED: "Thiết bị chờ đánh giá độ tin cậy",
+  DEVICE_TRUST_REVIEW_RESOLVED: "Admin đã xử lý yêu cầu đánh giá thiết bị",
   DEVICE_REENROLLED: "Đã đăng ký lại thiết bị",
   DEVICE_REVOKED: "Đã thu hồi thiết bị",
   DEVICE_DELETED: "Đã xoá vĩnh viễn thiết bị",
@@ -53,6 +58,7 @@ const eventTitles = {
   DEVICE_IP_UPDATED: "Đã cập nhật IP được phép của thiết bị",
   STORED_DOCUMENT_UPLOADED: "Đã tải tài liệu vào phân vùng",
   STORED_DOCUMENT_READ: "Đã đọc tài liệu từ phân vùng",
+  STORED_DOCUMENT_ACCESS_DENIED: "Từ chối đọc tài liệu theo đơn vị",
   ENROLLMENT_CODE_ISSUED: "Đã cấp mã đăng ký một lần",
   USER_CREATED: "Đã tạo tài khoản truy cập",
   USER_DELETED: "Đã xóa vĩnh viễn tài khoản",
@@ -96,6 +102,7 @@ function eventKind(event) {
 
 function eventTitle(event) {
   if (event.event_type === "AUTHZ_DECISION") {
+    if (event.effect === "PERMIT" && event.decision_scope === "zone") return "Cho phép kiểm tra phân vùng";
     if (event.effect === "PERMIT") return "Cho phép truy cập";
     if (event.effect === "STEP_UP") return "Yêu cầu MFA bổ sung";
     return "Từ chối truy cập";

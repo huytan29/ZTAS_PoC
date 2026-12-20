@@ -1,0 +1,9 @@
+# Hàng chờ đánh giá thiết bị
+
+Khi OPA trả `DEVICE_TRUST_INSUFFICIENT` sau các kiểm tra danh tính, thiết bị, vai trò, đơn vị và nhiệm vụ, ZTAS từ chối yêu cầu và ghi một yêu cầu chờ vào bảng `trust_reviews` của CSDL SQLite. Yêu cầu lặp lại của cùng người dùng, thiết bị và tài nguyên được gộp trong khi còn chờ; tối đa 1.000 yêu cầu chờ. Hàng chờ được giữ sau khi server khởi động lại. Mã xác thực MFA không làm thay đổi Trust thiết bị.
+
+Admin đăng nhập trực tiếp trên máy server, vào Thiết bị > Thiết bị chờ đánh giá độ tin cậy. Kiểm tra người dùng, thiết bị, IP, vùng, tài nguyên và Trust hiện tại/yêu cầu. Nếu đồng ý, chọn Kiểm tra & chỉnh Trust, đối chiếu thực tế rồi tự chọn mức Trust, giữ hoặc thay vùng phù hợp. Việc đổi Trust tác động đến mọi tài khoản dùng thiết bị. Sau khi lưu và đồng bộ OPA thành công, nhấn Xác nhận đã duyệt. Trong lúc còn chờ, PEP vẫn chặn yêu cầu với mã `DEVICE_TRUST_REVIEW_PENDING`, kể cả sau khi Trust đã tăng.
+
+Phê duyệt chỉ giải quyết hàng chờ; lần truy cập tiếp theo vẫn phải vượt qua toàn bộ policy, MFA nếu cần và quyền đơn vị của tài liệu. Muốn từ chối thì chọn Từ chối, không nâng Trust. Nếu Trust đã tăng tới ngưỡng thì phải hạ xuống trước khi từ chối hoặc xác nhận đã duyệt. Từ chối chỉ đóng yêu cầu; lần yêu cầu tiếp theo khi Trust vẫn thấp có thể tạo yêu cầu mới. Thiết bị chưa đăng ký, bị khóa hoặc sai danh tính có quy trình khác và không vào hàng chờ này.
+
+`make test-documents` chạy kiểm thử tích hợp cô lập gồm Trust thấp, gộp yêu cầu, giữ sau restart, chỉ admin duyệt, không cho duyệt sớm, chặn sau khi tăng Trust nhưng chưa xác nhận, đồng bộ OPA, duyệt, từ chối và kiểm tra lại việc truy cập. Test dùng dữ liệu và container tạm, không thay dữ liệu thật. Test trên Mac; để xác minh thao tác thực tế từ Windows cần kiểm thử bằng trình duyệt trên máy Windows.

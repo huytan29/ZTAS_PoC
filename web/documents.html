@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="/assets/common.css">
   <link rel="stylesheet" href="/assets/documents.css?v=4">
   <script defer src="/assets/common.js"></script>
-  <script defer src="/assets/documents.js?v=25"></script>
+  <script defer src="/assets/documents.js?v=27"></script>
 </head>
 <body>
   <header class="topbar">
@@ -103,7 +103,8 @@
     <form class="document-upload-dialog__card" id="document-upload-form" enctype="multipart/form-data">
       <header class="document-upload-dialog__header"><div><p class="page-kicker">Nạp tài liệu có kiểm soát</p><h2>Tải tài liệu vào phân vùng</h2><p>Server kiểm tra quyền tài khoản, thiết bị, đơn vị, nhiệm vụ và Step-Up trước khi lưu tệp.</p></div><button class="document-reader-dialog__close" id="document-upload-close" type="button" aria-label="Đóng">×</button></header>
       <label class="document-upload-field">Phân vùng dữ liệu<select name="zone_id" required><option value="public">public — công khai</option><option value="internal">internal — nội bộ</option><option value="confidential">confidential — mật</option><option value="secret">secret — bí mật</option><option value="restricted">restricted — hạn chế đặc biệt</option></select></label>
-      <label class="document-upload-field">Tệp tài liệu<input name="document" type="file" required><small>Tối đa 25 MB. Tệp trùng tên trong cùng phân vùng sẽ được thay thế.</small></label>
+      <label class="document-upload-field">Đơn vị được nhận<select name="recipients" multiple required size="4"></select><small>Giữ Cmd (Mac) hoặc Ctrl (Windows) để chọn nhiều đơn vị. Chọn riêng Dùng chung để mọi đơn vị đủ điều kiện được đọc.</small></label>
+      <label class="document-upload-field">Tệp tài liệu<input name="document" type="file" required><small>Tối đa 25 MB. Tên tệp không được trùng với tài liệu đã tải lên trong cùng phân vùng.</small></label>
       <p class="document-upload-message" id="document-upload-message"></p>
       <footer class="document-upload-dialog__footer"><button class="button button--secondary" id="document-upload-cancel" type="button">Hủy</button><button class="button button--primary" type="submit">Tải lên</button></footer>
     </form>

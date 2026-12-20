@@ -347,12 +347,14 @@ async function loadStoredDocuments(zone) {
       await stepUp(data);
       return loadStoredDocuments(zone);
     }
-    if (!response.ok) throw new Error(data.reason_code || data.error || "Không thể tải danh sách tệp");
+    if (!response.ok) throw new Error(["DEVICE_TRUST_INSUFFICIENT", "DEVICE_TRUST_REVIEW_PENDING"].includes(data.reason_code)
+      ? "Thiết bị chưa đủ độ tin cậy. Liên hệ admin kiểm tra hàng chờ đánh giá thiết bị."
+      : data.reason_code || data.error || "Không thể tải danh sách tệp");
     viewerTitle.textContent = `Tệp trong vùng ${labels[zone]}`;
     viewerContent.innerHTML = "<p>Đã được cấp quyền. Chọn một tệp bên dưới để mở cửa sổ đọc.</p>";
     setDecision("PERMIT", "ĐƯỢC PHÉP");
     if (!data.files?.length) {
-      list.innerHTML = "<p>Phân vùng này chưa có tệp do quản trị viên nạp.</p>";
+      list.innerHTML = "<p>Không có tệp nào được cấp cho đơn vị của bạn trong phân vùng này.</p>";
       return;
     }
     list.innerHTML = data.files.map(file => `<button class="stored-document-button" type="button" data-zone="${escapeHtml(zone)}" data-filename="${escapeHtml(file.name)}"><strong>${escapeHtml(file.name)}</strong><small>${Number(file.size || 0).toLocaleString("vi-VN")} byte · Bấm để xem</small></button>`).join("");
@@ -387,7 +389,8 @@ async function openDocument(url, title, zone = "") {
         return openDocument(url, title);
       }
       setDecision("DENY", "TỪ CHỐI");
-      viewerContent.innerHTML = `<div class="document-message document-message--deny"><strong>${escapeHtml(data.reason_code || data.error || "Không được cấp quyền")}</strong><span>${escapeHtml(data.message || "Policy không cho phép đọc tài liệu này với ngữ cảnh hiện tại.")}</span></div>`;
+      const message = ["DEVICE_TRUST_INSUFFICIENT", "DEVICE_TRUST_REVIEW_PENDING"].includes(data.reason_code) ? "Liên hệ admin kiểm tra hàng chờ đánh giá thiết bị." : data.message || "Policy không cho phép đọc tài liệu này với ngữ cảnh hiện tại.";
+      viewerContent.innerHTML = `<div class="document-message document-message--deny"><strong>${escapeHtml(data.reason_code || data.error || "Không được cấp quyền")}</strong><span>${escapeHtml(message)}</span></div>`;
       return;
     }
     setDecision("PERMIT", "ĐƯỢC PHÉP");
@@ -429,13 +432,25 @@ document.querySelectorAll("[data-zone]").forEach(button => button.addEventListen
 
 document.querySelector("#document-reader-close").addEventListener("click", () => readerDialog.close());
 
-document.querySelector("#document-upload-button").addEventListener("click", () => {
+document.querySelector("#document-upload-button").addEventListener("click", async () => {
   if (!canUploadDocuments()) return;
   const form = document.querySelector("#document-upload-form");
   form.reset();
   filterUploadZones();
-  document.querySelector("#document-upload-message").textContent = "";
+  const message = document.querySelector("#document-upload-message");
+  message.textContent = "Đang tải danh sách đơn vị…";
   document.querySelector("#document-upload-dialog").showModal();
+  const select = form.elements.recipients;
+  select.innerHTML = "";
+  try {
+    const response = await fetch("/api/document-organizations", {headers: requestHeaders()});
+    if (!response.ok) throw new Error("Không tải được danh sách đơn vị");
+    const data = await response.json();
+    select.add(new Option("Dùng chung — mọi đơn vị", "shared"));
+    for (const unit of data.units) select.add(new Option(unit.name || unit.id, unit.id));
+    message.textContent = "";
+  } catch (error) { message.textContent = error.message; }
+
 });
 
 function closeUploadDialog() {
@@ -454,12 +469,17 @@ async function uploadDocument(form) {
     message.textContent = "Tệp vượt giới hạn 25 MB.";
     return;
   }
+  const recipients = Array.from(form.elements.recipients.selectedOptions, option => option.value);
+  if (!recipients.length || (recipients.includes("shared") && recipients.length > 1)) {
+    message.textContent = "Chọn ít nhất một đơn vị hoặc chỉ chọn Dùng chung.";
+    return;
+  }
   message.textContent = "Đang tải tài liệu lên…";
   try {
     const response = await fetch("/api/data-zones/upload", {
       method: "POST",
       headers: requestHeaders(),
-      body: new FormData(form)
+      body: (() => { const data = new FormData(form); data.set("recipients", JSON.stringify(recipients)); return data; })()
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok && data.effect === "STEP_UP") {

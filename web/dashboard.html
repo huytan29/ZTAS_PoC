@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/assets/common.css">
   <link rel="stylesheet" href="/assets/dashboard.css?v=20261209-1">
   <script defer src="/assets/common.js"></script>
-  <script defer src="/assets/dashboard.js?v=20261216-http1"></script>
+  <script defer src="/assets/dashboard.js?v=20261218-trust-review"></script>
 </head>
 <body>
   <header class="topbar">
@@ -125,6 +125,13 @@
       <div class="connection-request-table-wrap" id="mfa-request-list">
         <p class="empty-state">Đăng nhập admin để xem hàng chờ MFA.</p>
       </div>
+    </section>
+
+    <section class="connection-request-section">
+      <header class="section-heading"><div><h2>Thiết bị chờ đánh giá độ tin cậy</h2>
+        <p>Thiết bị vẫn bị từ chối trong khi chờ. Chỉnh Trust ảnh hưởng tới mọi tài khoản dùng thiết bị.</p></div>
+        <div class="section-heading__actions"><span class="pending-request-badge" id="trust-review-count">Chỉ admin</span></div></header>
+      <div class="connection-request-table-wrap" id="trust-review-list"><p class="empty-state">Đăng nhập admin để xem hàng chờ.</p></div>
     </section>
 
     <section class="device-section">

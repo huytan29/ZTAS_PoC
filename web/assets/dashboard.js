@@ -701,6 +701,50 @@ async function refreshMfaRequests() {
   }
 }
 
+let trustReviewFingerprint = "";
+async function refreshTrustReviews() {
+  const container = document.querySelector("#trust-review-list");
+  const count = document.querySelector("#trust-review-count");
+  if (!adminToken) {
+    trustReviewFingerprint = "";
+    count.textContent = "Chỉ admin";
+    container.innerHTML = '<p class="empty-state">Đăng nhập admin để xem hàng chờ.</p>';
+    return;
+  }
+  try {
+    const data = await parseResponse(await fetch("/api/trust-reviews", {headers: apiHeaders(), cache: "no-store"}));
+    const requests = data.requests ?? [];
+    count.textContent = `${requests.length} yêu cầu chờ`;
+    const fingerprint = JSON.stringify(requests);
+    if (fingerprint === trustReviewFingerprint) return;
+    trustReviewFingerprint = fingerprint;
+    if (!requests.length) { container.innerHTML = '<p class="empty-state">Không có thiết bị chờ đánh giá.</p>'; return; }
+    container.innerHTML = `<table class="device-table"><thead><tr><th>Người dùng / thiết bị</th><th>Tài nguyên</th><th>Trust hiện tại / yêu cầu</th><th>IP / vùng</th><th>Thời gian</th><th>Thao tác admin</th></tr></thead><tbody>${requests.map(item => `
+      <tr><td>${escapeHtml(item.username)}<br><small>${escapeHtml(item.device_id)}</small></td>
+      <td>${escapeHtml(item.resource_id)}</td><td>${escapeHtml(item.current_trust)} / ${escapeHtml(item.required_trust)}</td>
+      <td>${escapeHtml(item.source_ip)}<br><small>${escapeHtml(item.location_id)}</small></td>
+      <td>${escapeHtml(formatTime(item.created_at))}</td>
+      <td><button type="button" class="button button--secondary button--small" data-review-manage="${escapeHtml(item.device_id)}">Kiểm tra &amp; chỉnh Trust</button>
+      <button type="button" class="button button--primary button--small" data-review-approve="${item.id}">Xác nhận đã duyệt</button>
+      <button type="button" class="button button--danger-outline button--small" data-review-reject="${item.id}">Từ chối</button></td></tr>`).join("")}</tbody></table>`;
+    container.querySelectorAll("[data-review-manage]").forEach(button => button.addEventListener("click", () => requireAdmin(() => openDeviceAccessDialog(button.dataset.reviewManage))));
+    container.querySelectorAll("[data-review-approve]").forEach(button => button.addEventListener("click", () => resolveTrustReview(button.dataset.reviewApprove, "approved")));
+    container.querySelectorAll("[data-review-reject]").forEach(button => button.addEventListener("click", () => resolveTrustReview(button.dataset.reviewReject, "rejected")));
+  } catch (error) {
+    trustReviewFingerprint = "";
+    container.innerHTML = `<p class="empty-state">Không thể tải hàng chờ: ${escapeHtml(error.message)}</p>`;
+  }
+}
+
+async function resolveTrustReview(id, status) {
+  const message = status === "approved" ? "Xác nhận đã kiểm tra thiết bị và chỉnh Trust? Người dùng vẫn phải vượt qua các điều kiện policy khác." : "Từ chối yêu cầu đánh giá thiết bị này?";
+  if (!window.confirm(message)) return;
+  try {
+    await parseResponse(await fetch("/api/trust-reviews/resolve", {method:"POST", headers:apiHeaders(), body:JSON.stringify({id:Number(id), status})}));
+    trustReviewFingerprint = ""; await refreshTrustReviews();
+  } catch (error) { alert(error.message); }
+}
+
 async function refreshMacCaptureSettings() {
   const toggle = document.querySelector("#mac-capture-toggle");
   const state = document.querySelector("#mac-capture-state");
@@ -1035,8 +1079,10 @@ async function saveDeviceSecurityContext(form) {
       })
     });
     const data = await parseResponse(response);
+    if (!data.policy_synced) throw new Error("Đã lưu cấu hình thiết bị nhưng chưa đồng bộ được OPA. Kiểm tra OPA và thử lại; yêu cầu vẫn chờ xử lý.");
     message.textContent = `${data.message}. Policy đã được đồng bộ.`;
     await refreshManagedDevice();
+    trustReviewFingerprint = ""; await refreshTrustReviews();
   } catch (error) {
     message.textContent = error.message;
   }
@@ -1290,6 +1336,7 @@ refreshDashboard();
 refreshDeviceInventory();
 refreshConnectionRequests();
 refreshMfaRequests();
+refreshTrustReviews();
 refreshMacCaptureSettings();
 updateLocalDateTime();
 loadWeatherForCurrentPosition();
@@ -1298,5 +1345,6 @@ setInterval(() => {
   refreshDashboard();
   refreshConnectionRequests();
   refreshMfaRequests();
+  refreshTrustReviews();
   refreshMacCaptureSettings();
 }, 1000);

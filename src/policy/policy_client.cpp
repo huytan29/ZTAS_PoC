@@ -66,7 +66,8 @@ std::optional<AccessDecision> PolicyClient::decide(
                 {"sensitivity", request.resource.sensitivity},
                 {"level", request.resource.level},
                 {"organization_unit", request.resource.organization_unit},
-                {"required_task", request.resource.required_task}
+                {"required_task", request.resource.required_task},
+                {"zone_access", request.resource.zone_access}
             }},
             {"action", request.action}
         }}
